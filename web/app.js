@@ -1,0 +1,509 @@
+import * as chain from './chain.js'
+const $=s=>document.querySelector(s);
+const LIVE=(()=>{try{return localStorage.getItem('rizz.mode')!=='practice'}catch(e){return true}})();
+const CFG={platformId:null,admin:null,solUsd:150};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hashN=x=>{let q=7;for(const ch of String(x))q=(q*31+ch.charCodeAt(0))%2147483647;return q||7};
+let seed=20261128;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()||1e-9))*Math.cos(2*Math.PI*rnd());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const GRAD=72000;
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TR=['slowhands','nochase','quietbuyer','lunchbreak','tp_or_bust','onecardaday','deskfrog','mintwatch','dawnbid','paperkite','lowfloat','sundaysol','ivyhodl','kitebird'];
+const svgU=x=>'data:image/svg+xml,'+encodeURIComponent(x);
+const PFP=TR.map((_,i)=>{let q=i*9301+4927;const r=()=>(q=q*16807%2147483647)/2147483647;const h=Math.round(r()*360);
+  return svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><clipPath id="c"><circle cx="20" cy="20" r="20"/></clipPath></defs><g clip-path="url(#c)"><rect width="40" height="40" fill="hsl(${h} 72% 58%)"/><circle cx="${(6+r()*28).toFixed(0)}" cy="${(6+r()*28).toFixed(0)}" r="${(13+r()*9).toFixed(0)}" fill="hsl(${(h+70+r()*90)%360|0} 78% 64%)"/><circle cx="${(r()*40).toFixed(0)}" cy="${(22+r()*18).toFixed(0)}" r="${(9+r()*9).toFixed(0)}" fill="hsl(${(h+190)%360} 65% 28%)" opacity=".9"/><rect x="-10" y="${(8+r()*20).toFixed(0)}" width="60" height="7" transform="rotate(${(r()*80-40).toFixed(0)} 20 20)" fill="#fff" opacity=".3"/></g></svg>`)});
+const YOU=svgU('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#f4f4f5"/><text x="20" y="25" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#0b0b0c" text-anchor="middle">You</text></svg>');
+const avCache=new Map();
+const addrAv=a=>{if(avCache.has(a))return avCache.get(a);let q=hashN(a);const r=()=>(q=q*16807%2147483647)/2147483647;const h=Math.round(r()*360);
+  const u=svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><clipPath id="c"><circle cx="20" cy="20" r="20"/></clipPath></defs><g clip-path="url(#c)"><rect width="40" height="40" fill="hsl(${h} 72% 58%)"/><circle cx="${(6+r()*28).toFixed(0)}" cy="${(6+r()*28).toFixed(0)}" r="${(13+r()*9).toFixed(0)}" fill="hsl(${(h+70+r()*90)%360|0} 78% 64%)"/><circle cx="${(r()*40).toFixed(0)}" cy="${(22+r()*18).toFixed(0)}" r="${(9+r()*9).toFixed(0)}" fill="hsl(${(h+190)%360} 65% 28%)" opacity=".9"/><rect x="-10" y="${(8+r()*20).toFixed(0)}" width="60" height="7" transform="rotate(${(r()*80-40).toFixed(0)} 20 20)" fill="#fff" opacity=".3"/></g></svg>`);
+  avCache.set(a,u);return u};
+const avU=i=>typeof i==='string'?(i===chain.address()?YOU:addrAv(i)):(i==null||i<0)?YOU:PFP[i%PFP.length];
+const nameOf=i=>typeof i==='string'?(i===chain.address()?'You':i.slice(0,4)+'…'+i.slice(-4)):(i==null||i<0)?'You':TR[i%TR.length];
+const DESCS=['A cat that only eats gravel. Community runs the memes, dev holds a sliver.','Burns slowly, like a candle. No roadmap, just a wick.','Breakfast, but make it a coin.','A duck made of pebbles. Do not ask.','Damp, determined, green.','A lamp with opinions.','Soup season, all year.','Slow and sticky, like the trade it wants you to make.','Lives in clouds, climbs everything.','Theories about beans, mostly wrong.','Stirs the pot.','The smallest whale you have ever seen.','Taxes owls. Owls do not pay.','Easy listening for hard markets.','A garnish with ambitions.','Boils over sometimes.','Permanently unimpressed.','Orbits the dog park.'];
+const NAMES=[["Gravel Cat","GRVL"],["Moonwick","WICK"],["Sir Toast","TOAST"],["Pebble Duck","PBDK"],["Wet Frog","WETF"],["Lampy","LAMP"],["Gumbo","GUMBO"],["Night Snail","SNAIL"],["Cloud Goat","CGOAT"],["Bean Theory","BEAN"],["Mr Spoon","SPOON"],["Tiny Whale","TWHL"],["Owl Tax","OWLT"],["Soft Rock","SROCK"],["Parsley","PARS"],["Kettle","KTL"],["Glum Bear","GLUM"],["Orbit Pug","OPUG"]];
+const DEF={size:.25,tp:60,sl:25,lock:120,budget:30,maxOpen:3,breakEvery:8};
+let S={...DEF},stats={closed:0,wins:0,net:0,best:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('rizz.s')||'{}'));Object.assign(stats,JSON.parse(localStorage.getItem('rizz.st.'+(LIVE?'live':'practice'))||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('rizz.s',JSON.stringify(S));localStorage.setItem('rizz.st.'+(LIVE?'live':'practice'),JSON.stringify(stats))}catch(e){}};
+let pinned=null,bal=10,streak=0,swipes=0,checkin=false,filter='all',pseg='open',nid=0,view='trade';
+const coins=[],seen=new Set(),pos=[],watch=[],recent=[];
+function mkCoin(o={}){
+  const [name,tick]=o.name?[o.name,o.tick]:NAMES[nid%NAMES.length];
+  const mc=o.mc||Math.round(4000+rnd()**2*90000);
+  const c={id:'c'+(nid++),name,tick,mc,hist:[],holders:o.holders||Math.round(40+rnd()*900),dev:o.dev??+(rnd()*9).toFixed(1),top10:o.top10??Math.round(12+rnd()*40),age:o.age??rnd()*90,vol:.012+rnd()*.03,drift:(rnd()-.45)*.004,hue:Math.round(rnd()*360),img:o.img||null,mine:!!o.mine};
+  let m=mc;for(let i=0;i<80;i++){c.hist.unshift(m);m=m/Math.exp(gauss()*c.vol*1.6+c.drift)}
+  c.trades=[];for(let i=0;i<9;i++)c.trades.push({i:Math.floor(8+rnd()*70),side:rnd()<.65?'b':'s',sol:+(.05+rnd()**2*1.8).toFixed(2),tr:Math.floor(rnd()*TR.length)});c.trades.sort((a,b)=>a.i-b.i);
+  c.desc=o.desc||DESCS[c.id.slice(1)%DESCS.length];c.grad=mc>=GRAD;coins.push(c);return c;
+}
+if(!LIVE)for(let i=0;i<14;i++)mkCoin();
+const chg=c=>(c.mc/c.hist[0]-1)*100;
+const curveOf=c=>c.curve!=null?Math.min(100,c.curve):(c.grad?100:Math.min(100,c.mc/GRAD*100));
+const fmt$=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+(v/1e3).toFixed(1)+'K';
+const pct=v=>(v>=0?'+':'')+v.toFixed(1)+'%';
+const cls=v=>v>=0?'up':'dn';
+const sol=v=>(v>=0?'+':'')+v.toFixed(3);
+const age=a=>a<60?Math.round(a)+'m':(a/60).toFixed(1)+'h';
+const ico=c=>c.img?`<span class="ico"><img src="${esc(c.img)}" alt=""></span>`:`<span class="ico" style="background:hsl(${c.hue} 40% 92%);color:hsl(${c.hue} 45% 30%)">${esc(c.tick.slice(0,2))}</span>`;
+function line(c){
+  const h=c.hist,mn=Math.min(...h),mx=Math.max(...h),d=mx-mn||1,col=chg(c)>=0?'var(--up)':'var(--dn)';
+  const p=h.map((v,i)=>`${(i/(h.length-1)*100).toFixed(2)},${(38-(v-mn)/d*36).toFixed(2)}`).join(' ');
+  return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="${p}" fill="none" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const FILTERS=[['all','For you'],['new','New'],['running','Running'],['dips','Dips'],['grad','Migrated']];
+function deck(){
+  let d=coins.filter(c=>!seen.has(c.id));
+  if(filter==='new')d=d.filter(c=>c.age<20).sort((a,b)=>a.age-b.age);
+  else if(filter==='running')d=d.filter(c=>chg(c)>25).sort((a,b)=>chg(b)-chg(a));
+  else if(filter==='dips')d=d.filter(c=>chg(c)<-15).sort((a,b)=>chg(a)-chg(b));
+  else if(filter==='grad')d=d.filter(c=>c.grad);
+  else d.sort((a,b)=>(b.mine-a.mine)||((b.holders/(b.dev+b.top10))-(a.holders/(a.dev+a.top10))));
+  if(pinned&&!seen.has(pinned)){const c=byId(pinned);d=[c,...d.filter(x=>x!==c)]}
+  return d;
+}
+let cpage=0,lastTop=null;const passes=[];
+const UP='#2fd68a',DN='#ff6369';
+function ticket(c,k){
+  const cu=curveOf(c),g=chg(c);
+  return `<article class="tk ${k}" data-id="${c.id}"><div class="bars"><i></i><i></i><i></i></div><div class="pg"></div><div class="feed"></div>
+  <div class="cov"><div class="nmrow"><h2>${esc(c.name)}</h2><span>${age(c.age)}</span></div>
+  <div class="pxrow"><b data-mc="${c.id}">${fmt$(c.mc)}</b><span class="num ${cls(g)}" data-ch="${c.id}">${pct(g)}</span></div>
+  <div class="tags2"><span class="lv">${c.mine?'Your launch':c.grad?'Raydium pool':'Curve '+cu.toFixed(0)+'%'}</span><span>Dev ${c.dev}%</span><span>Top 10 ${c.top10}%</span>${c.live?`<span>Vol ${fmt$(c.volUsd||0)}</span>`:`<span>${c.holders} holder${c.holders===1?'':'s'}</span>`}</div></div>
+  <span class="stamp b">BUY</span><span class="stamp p">PASS</span><span class="stamp s">SAVED</span></article>`;
+}
+function chartSVG(c,W,H){
+  const h=c.hist,n=h.length,mn=Math.min(...h),mx=Math.max(...h),pd=Math.max((mx-mn)*.18,mx*.04),lo=mn-pd,hi=mx+pd,R=64,T=44,B=Math.min(200,H*.42);
+  const X=i=>6+i/(n-1)*(W-R-6),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B),col=chg(c)>=0?UP:DN,id='g'+c.id;
+  const pts=h.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`),lx=X(n-1),ly=Y(h[n-1]);
+  const grid=[0,1,2,3].map(k=>{const y=T+k*(H-T-B)/3;return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".06"/>`}).join('');
+  const mk=c.trades.filter(t=>t.i>=0&&t.i<n).slice(-11).map(t=>{const r=Math.min(13,7+t.sol*4),x=X(t.i),y=Y(h[t.i]),cc=t.side==='b'?UP:DN;
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><line y1="${r}" y2="${(H-B-y+6).toFixed(0)}" stroke="${cc}" stroke-opacity=".25" stroke-dasharray="2 3"/><circle r="${r+2.2}" fill="${cc}"/><image href="${avU(t.tr)}" x="${-r}" y="${-r}" width="${2*r}" height="${2*r}"/></g>`}).join('');
+  const img=c.img?`<image href="${esc(c.img)}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" opacity=".45"/>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".42"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient><radialGradient id="${id}r" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="hsl(${c.hue} 55% 22%)"/><stop offset="1" stop-color="#0f0f12"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#${id}r)"/>${img}${grid}
+  <path d="M${X(0)},${H} L${pts.join(' L')} L${lx},${H}Z" fill="url(#${id})"/>
+  <polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="${lx}" x2="${W}" y1="${ly}" y2="${ly}" stroke="${col}" stroke-dasharray="3 3" stroke-opacity=".7"/>${mk}
+  <circle cx="${lx}" cy="${ly}" r="4.5" fill="${col}"/>${RM?'':`<circle cx="${lx}" cy="${ly}" r="5" fill="none" stroke="${col}" stroke-width="2"><animate attributeName="r" values="5;16" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1.6s" repeatCount="indefinite"/></circle>`}
+  <rect x="${W-R+6}" y="${ly-12}" width="${R-12}" height="24" rx="6" fill="${col}"/><text x="${W-R/2}" y="${ly+4.5}" text-anchor="middle" fill="#04140c">${fmt$(c.mc)}</text></svg>`;
+}
+function holdersSVG(c,W,H){
+  if(c.live&&!(c.hl&&c.hl.length))return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect width="${W}" height="${H}" fill="#0f0f12"/><text x="${W/2}" y="${H*.32}" text-anchor="middle" fill="rgba(255,255,255,.6)">Loading holders</text></svg>`;
+  if(!c.hl){const w=Array.from({length:9},()=>.3+rnd());const tot=w.reduce((a,b)=>a+b),rest=Math.max(6,c.top10-c.dev);c.hl=[{p:c.dev,tr:-2,dev:1},...w.map((x,i)=>({p:+(x/tot*rest).toFixed(1),tr:(c.id.length+i*3)%TR.length}))].filter(x=>x.p>0)}
+  const T=50,B=Math.min(210,H*.44),cx=W/2,cy=T+(H-T-B)/2,k=Math.sqrt((W*(H-T-B))*.34/(Math.PI*c.hl.reduce((a,x)=>a+x.p,0)));
+  const nd=c.hl.map((x,i)=>({...x,r:Math.max(x.dev?18:10,Math.sqrt(x.p)*k),x:cx+Math.cos(i*2.4)*i*9,y:cy+Math.sin(i*2.4)*i*6}));
+  for(let it=0;it<160;it++){for(const a of nd){a.x+=(cx-a.x)*.02;a.y+=(cy-a.y)*.03}
+    for(let i=0;i<nd.length;i++)for(let j=i+1;j<nd.length;j++){const a=nd[i],b=nd[j];let dx=b.x-a.x,dy=b.y-a.y;const d=Math.hypot(dx,dy)||1,m=a.r+b.r+6;if(d<m){const f=(m-d)/d/2;a.x-=dx*f;a.y-=dy*f;b.x+=dx*f;b.y+=dy*f}}}
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect width="${W}" height="${H}" fill="#0f0f12"/>${nd.map(a=>`<g transform="translate(${a.x.toFixed(1)} ${a.y.toFixed(1)})"><circle r="${(a.r+2.5).toFixed(1)}" fill="${a.dev?'#f5a524':'rgba(255,255,255,.18)'}"/>${a.dev?`<circle r="${a.r.toFixed(1)}" fill="#1c1c21"/><text y="5" text-anchor="middle" fill="#f5a524">Dev</text>`:`<image href="${avU(a.tr)}" x="${-a.r}" y="${-a.r}" width="${2*a.r}" height="${2*a.r}"/>`}${a.r>15?`<rect x="-22" y="${(a.r-14).toFixed(0)}" width="44" height="20" rx="10" fill="#0f0f12" opacity=".85"/><text y="${(a.r+0.5).toFixed(0)}" text-anchor="middle" fill="#fff">${a.p}%</text>`:''}</g>`).join('')}</svg>`;
+}
+function aboutHTML(c){const cu=curveOf(c);
+  return `<div class="about"><p>${esc(c.desc||'')}</p><div class="agrid"><div><small>Market cap</small><b>${fmt$(c.mc)}</b></div>${c.live?`<div><small>Raised</small><b>${(c.raised||0).toFixed(1)} SOL</b></div>`:`<div><small>Holders</small><b>${c.holders}</b></div>`}<div><small>Age</small><b>${age(c.age)}</b></div><div><small>Dev</small><b>${c.dev}%</b></div><div><small>Top 10</small><b>${c.top10}%</b></div><div><small>Trades</small><b>${c.trades.length}</b></div></div>
+  <div><small style="color:rgba(255,255,255,.6);font-size:13px">${c.grad?'Migrated to a Raydium pool':`Bonding curve ${cu.toFixed(0)}% to Raydium`}</small><div class="cbar" style="margin-top:6px"><i style="width:${cu}%"></i></div></div></div>`}
+function drawPage(el,c,pg){if(!el||!c)return;const box=el.querySelector('.pg'),W=box.clientWidth,H=box.clientHeight;if(!W)return;
+  box.innerHTML=pg===0?chartSVG(c,W,H):pg===1?`${holdersSVG(c,W,H)}<span class="pgt">Top holders</span>`:`<svg viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="url(#none)" style="fill:hsl(${c.hue} 40% 14%)"/></svg>${aboutHTML(c)}`;
+  el.querySelectorAll('.bars i').forEach((b,i)=>b.classList.toggle('on',i===pg))}
+function spawnFloat(c,t){if(RM||view!=='trade'||cpage!==0)return;const el=$('#stack .tk.top');if(!el||el.dataset.id!==c.id)return;const f=el.querySelector('.feed');if(f.children.length>3)f.firstChild.remove();
+  const d=document.createElement('div');d.className='fb '+t.side;d.innerHTML=`<img alt="" src="${avU(t.tr)}"><span>${esc(nameOf(t.tr))}</span><em>${t.side==='b'?'+':'−'}${t.sol} SOL</em>`;f.appendChild(d);setTimeout(()=>d.remove(),3900)}
+function renderStack(){
+  const st=$('#stack');
+  if(swipes>=S.budget){st.innerHTML=`<div class="empty"><b>Done for today</b><p>${S.budget} of ${S.budget} cards used. Open trades keep running.</p></div>`}
+  else if(checkin){const pnl=pos.reduce((a,p)=>a+p.sol*(cur(p)-1),0);st.innerHTML=`<div class="empty"><b>Pause</b><p>${pos.length} open · <span class="num ${cls(pnl)}">${sol(pnl)} SOL</span></p><p>Still on plan?</p><div><button class="sm" id="goOn">Continue</button></div></div>`}
+  else{const d=deck();if(d[0]&&d[0].id!==lastTop){lastTop=d[0].id;cpage=0}st.innerHTML=d.length?d.slice(0,2).map((c,i)=>ticket(c,i?'n1':'top')).reverse().join(''):LIVE&&!coins.length?`<div class="empty"><b>${liveLoaded?'No Rizz launches yet':'Loading coins'}</b><p>${liveLoaded?'Be the first to launch a coin on Rizz.':'Fetching live launches from Raydium.'}</p>${liveLoaded?'<div><button class="sm" data-go="launch">Launch a coin</button></div>':''}</div>`:`<div class="empty"><b>Nothing here</b><p>${LIVE?'You have seen every live coin in this filter. New launches show up here.':'No coins match this filter yet.'}</p></div>`;
+    st.querySelectorAll('.tk').forEach(el=>drawPage(el,byId(el.dataset.id),el.classList.contains('top')?cpage:0))}
+  const ub=$('#bUndo');if(ub)ub.disabled=!passes.length||swipes>=S.budget;
+  renderQueue();
+}
+function renderQueue(){
+  const d=deck().slice(1,9);
+  $('#queue').innerHTML=d.map(c=>`<div class="li">${ico(c)}<div><b>${esc(c.name)}</b><small class="num">${fmt$(c.mc)}</small></div><span class="num ${cls(chg(c))}" style="font-size:13px">${pct(chg(c))}</span></div>`).join('')||'<p class="note">Queue empty.</p>';
+}
+function renderPace(){
+  $('#paceTxt').textContent=`${Math.min(swipes,S.budget)} / ${S.budget} cards today`;
+  $('#paceR').textContent=`${pos.length} / ${S.maxOpen} open`;
+  $('#paceBar').style.width=Math.min(100,swipes/S.budget*100)+'%';
+}
+function renderTop(){
+  $('#tabs').innerHTML=FILTERS.map(([k,l])=>`<button data-f="${k}" aria-pressed="${filter===k}">${l}</button>`).join('');
+  $('#sizes').innerHTML=[.1,.25,.5,1].map(v=>`<button class="num" data-sz="${v}" aria-pressed="${S.size==v}">${v} SOL</button>`).join('');
+  $('#bSize').textContent=S.size;
+}
+const byId=id=>coins.find(c=>c.id===id);
+const cur=p=>{const c=byId(p.cid);return c?c.mc/p.entry:1};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+function buy(c,amt){
+  if(pos.length>=S.maxOpen){toast(`Limit reached: ${S.maxOpen} open positions.`);return false}
+  if(LIVE){if(!chain.address()){openWallet();return false}if(bal<amt+.01){toast('Not enough SOL in your wallet for that size.');return false}liveBuy(c,amt);return true}
+  if(bal<amt){toast('Insufficient balance.');return false}
+  bal-=amt;pos.push({id:'p'+Date.now()+Math.random(),cid:c.id,sol:amt,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl});c.trades.push({i:c.hist.length-1,side:'b',sol:amt,tr:-1});
+  toast(`Bought ${amt} SOL ${c.tick} · TP +${S.tp}% · SL −${S.sl}%`);return true;
+}
+function close(p,why){
+  if(LIVE){liveSell(p,why);return}
+  const r=cur(p),c=byId(p.cid),g=p.sol*(r-1);c.trades.push({i:c.hist.length-1,side:'s',sol:+(p.sol*r).toFixed(2),tr:-1});bal+=p.sol*r;pos.splice(pos.indexOf(p),1);
+  recent.unshift({cid:p.cid,sol:p.sol,r,why,t:Date.now()});
+  stats.closed++;stats.net+=g;if(g>0){stats.wins++;streak++}else streak=0;stats.best=Math.max(stats.best,(r-1)*100);save();
+  toast(`${why} · ${c.tick} ${pct((r-1)*100)} · ${sol(g)} SOL`);
+}
+function act(dir){
+  if(swipes>=S.budget||checkin)return;
+  const top=$('#stack .tk.top');if(!top)return;const c=byId(top.dataset.id);
+  if(dir==='r'&&!buy(c,S.size)){top.style.transform='';return}
+  if(dir==='u'){watch.unshift({cid:c.id,at:c.mc});savePos();toast(`${c.tick} added to watchlist`)}
+  seen.add(c.id);swipes++;if(pinned===c.id)pinned=null;if(dir==='l')passes.push(c.id);
+  top.style.transition='';top.querySelector('.stamp.'+({l:'p',r:'b',u:'s'})[dir]).style.opacity=1;top.style.transform=dir==='l'?'translateX(-130%) rotate(-16deg)':dir==='r'?'translateX(130%) rotate(16deg)':'translateY(-120%)';top.style.opacity='0';
+  if(swipes%S.breakEvery===0&&swipes<S.budget)checkin=true;
+  setTimeout(()=>{renderStack();renderAll()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
+}
+let drag=null;const st=$('#stack');
+st.addEventListener('pointerdown',e=>{const c=e.target.closest('.tk.top');if(!c)return;drag={c,x:e.clientX,y:e.clientY,dx:0,dy:0};c.setPointerCapture(e.pointerId);c.style.transition='none'});
+st.addEventListener('pointermove',e=>{if(!drag)return;drag.dx=e.clientX-drag.x;drag.dy=e.clientY-drag.y;const{c,dx,dy}=drag;
+  c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/22}deg)`;
+  c.querySelector('.stamp.b').style.opacity=Math.max(0,dx/80);c.querySelector('.stamp.p').style.opacity=Math.max(0,-dx/80);c.querySelector('.stamp.s').style.opacity=Math.max(0,-dy/80-Math.abs(dx)/160)});
+const end=e=>{if(!drag)return;const{c,dx,dy}=drag;drag=null;
+  if(Math.abs(dx)<6&&Math.abs(dy)<6){c.style.transition='';c.style.transform='';const r=c.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width;
+    if(fx<.35||fx>.65){cpage=(cpage+(fx>.5?1:2))%3;c.querySelector('.feed').innerHTML='';drawPage(c,byId(c.dataset.id),cpage)}return}
+  if(dx>90)act('r');else if(dx<-90)act('l');else if(dy<-90)act('u');else{c.style.transition='';c.style.transform='';c.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0)}};
+st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+$('#bUndo').onclick=()=>{const id=passes.pop();if(!id||swipes>=S.budget)return;seen.delete(id);swipes=Math.max(0,swipes-1);pinned=id;checkin=false;renderStack();renderAll();toast(`${byId(id).tick} is back on top`)};
+$('#bPass').onclick=()=>act('l');$('#bBuy').onclick=()=>act('r');$('#bSetup').onclick=()=>act('u');
+$('#wallet').onclick=()=>openWallet();
+document.addEventListener('keydown',e=>{if(view!=='trade'||e.target.matches('input,textarea'))return;const k={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u'}[e.key];if(k){e.preventDefault();act(k)}});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.f){filter=t.dataset.f;renderTop();renderStack()}
+  if(t.dataset.sz){S.size=+t.dataset.sz;save();renderTop()}
+  if(t.id==='goOn'){checkin=false;renderStack()}
+  if(t.dataset.go)go(t.dataset.go);
+  if(t.dataset.k){pseg=t.dataset.k;document.querySelectorAll('#pseg button').forEach(b=>b.setAttribute('aria-pressed',b===t));renderPos()}
+  if(t.dataset.sell){const p=pos.find(x=>x.id===t.dataset.sell);if(p){close(p,'Sold');renderAll()}}
+  if(t.dataset.wb){const c=byId(t.dataset.wb);if(c&&buy(c,S.size)){watch.splice(watch.findIndex(w=>w.cid===c.id),1);savePos();renderAll()}}
+});
+function posRow(p,now){const c=byId(p.cid);if(!c)return '';const g=(cur(p)-1)*100,left=Math.max(0,S.lock*1000-(now-p.t0));
+  return `<div class="li">${ico(c)}<div><b>${esc(c.name)}</b><small class="num">${p.sol} SOL · TP +${p.tp}% · SL −${p.sl}%${left?` · locked ${Math.ceil(left/1000)}s`:''}</small></div><div class="r"><b class="num ${cls(g)}">${pct(g)}</b><button class="sm" data-sell="${p.id}" ${left?'disabled':''}>Sell</button></div></div>`}
+function renderPos(){
+  const L=$('#plist'),now=Date.now();
+  if(pseg==='open')L.innerHTML=pos.length?pos.map(p=>posRow(p,now)).join(''):'<p class="note">No open positions.</p>';
+  else if(pseg==='watch')L.innerHTML=watch.length?watch.map(w=>{const c=byId(w.cid),g=(c.mc/w.at-1)*100;
+    return `<div class="li">${ico(c)}<div><b>${esc(c.name)}</b><small class="num">Saved ${fmt$(w.at)} · now ${fmt$(c.mc)}</small></div><div class="r"><b class="num ${cls(g)}">${pct(g)}</b><button class="sm" data-wb="${c.id}">Buy ${S.size}</button></div></div>`}).join(''):'<p class="note">Swipe up to save a coin for later.</p>';
+  else L.innerHTML=recent.length?recent.slice(0,40).map(x=>{const c=byId(x.cid),g=(x.r-1)*100;
+    return `<div class="li">${ico(c)}<div><b>${esc(c.name)}</b><small>${x.why} · ${new Date(x.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div><div class="r"><b class="num ${cls(g)}">${pct(g)}</b><small class="num">${sol(x.sol*(x.r-1))} SOL</small></div></div>`}).join(''):'<p class="note">No closed trades.</p>';
+}
+function renderSide(){
+  const now=Date.now(),pnl=pos.reduce((a,p)=>a+p.sol*(cur(p)-1),0),day=recent.reduce((a,x)=>a+x.sol*(x.r-1),0);
+  $('#sum').innerHTML=`<div><small>Unrealised</small><b class="${cls(pnl)}">${sol(pnl)}</b></div><div><small>Realised</small><b class="${cls(day)}">${sol(day)}</b></div>`;
+  $('#mini').innerHTML=pos.length?pos.map(p=>posRow(p,now)).join(''):'<p class="note">None. Swipe right to buy.</p>';
+}
+const BOARD=[['slowhands',42,64,18.4],['onecardaday',19,74,11.9],['tp_or_bust',88,51,9.7],['quietbuyer',27,59,6.2],['nochase',61,48,3.8],['lunchbreak',14,57,2.1]];
+function renderResults(){
+  if(LIVE){$('#board').closest('.scroll').style.display='none';document.querySelectorAll('#v-results h2, #v-results .foot').forEach(e=>e.style.display='none')}
+  const wr=stats.closed?Math.round(stats.wins/stats.closed*100):0;
+  $('#kpis').innerHTML=[['Closed',stats.closed],['Win rate',wr+'%'],['Net SOL',sol(stats.net)],['Best',stats.closed?pct(stats.best):'—']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
+  $('#board').innerHTML=BOARD.map((b,i)=>`<tr><td class="mute">${i+1}</td><td>${b[0]}</td><td class="n num">${b[1]}</td><td class="n num">${b[2]}%</td><td class="n num up">+${b[3].toFixed(1)}</td></tr>`).join('');
+}
+const SETS=[['size','Buy size','Spent per right swipe','SOL',.05,2,.05],['tp','Take-profit','Auto-sell when up','%',10,300,5],['sl','Stop-loss','Auto-sell when down','%',5,80,1],['lock','Hold lock','Manual sell unlocks after','s',0,600,10],['budget','Daily cards','Feed ends after','',10,100,1],['maxOpen','Max open','Positions at once','',1,10,1],['breakEvery','Pause every','Check-in after','cards',3,20,1]];
+function renderSets(){$('#sets').innerHTML=SETS.map(([k,l,d,u,mn,mx,s])=>`<div class="set"><label for="s-${k}">${l}<small>${d}</small></label><input type="range" id="s-${k}" data-s="${k}" min="${mn}" max="${mx}" step="${s}" value="${S[k]}"><output id="o-${k}">${S[k]}${u?' '+u:''}</output></div>`).join('')}
+$('#sets').addEventListener('input',e=>{const k=e.target.dataset.s;if(!k)return;S[k]=+e.target.value;const u=SETS.find(s=>s[0]===k)[3];$('#o-'+k).textContent=S[k]+(u?' '+u:'');save();renderTop();renderPace()});
+$('#newDay').onclick=()=>{swipes=0;checkin=false;seen.clear();renderStack();renderPace();toast('New day started.')};
+$('#resetBal').onclick=()=>{bal=10;pos.length=0;stats={closed:0,wins:0,net:0,best:0};streak=0;save();renderAll();toast('Balance reset to 10 SOL.')};
+let limg=null;
+const lv=()=>({name:$('#lName').value.trim()||'Untitled',tick:$('#lTick').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')||'TICK',desc:$('#lDesc').value.trim(),buy:Math.max(0,+$('#lBuy').value||0),target:Math.max(20,+$('#lTarget').value||85),links:[['X',$('#lX').value.trim()],['Telegram',$('#lTg').value.trim()],['Website',$('#lWeb').value.trim()]].filter(x=>x[1])});
+function renderPrev(){const v=lv(),hist=Array.from({length:60},(_,i)=>4000*(1+(i>54?((i-54)/5)**2*Math.min(.6,v.buy/v.target*6):0)));
+  const pc={id:'pv',name:v.name,tick:v.tick,desc:v.desc,mc:hist[59],hist,age:0,dev:0,top10:100,holders:1,hue:210,img:limg,mine:true,grad:false,trades:v.buy>0?[{i:58,side:'b',sol:v.buy,tr:-1}]:[]};
+  $('#lprev').innerHTML=ticket(pc,'');drawPage($('#lprev .tk'),pc,0);
+  $('#goTick').textContent=v.tick;$('#tlFill').textContent=`At ${v.target} SOL raised`}
+$('#lImg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{limg=r.result;$('#lPv').innerHTML=`<img alt="" src="${esc(limg)}">`;renderPrev()};r.readAsDataURL(f)};
+$('#lform').addEventListener('input',()=>{renderPrev();drawCurve()});
+const cs=$('#curveSvg');
+function drawCurve(){
+  const W=cs.clientWidth,H=cs.clientHeight;if(!W)return;const{target:T,buy}=lv(),B=Math.min(buy,T),V0=30,m=16;
+  const y=x=>((V0+x)/V0)**2,ym=y(T),X=x=>m+x/T*(W-2*m),Y=v=>H-m-(v-1)/(ym-1)*(H-2*m);
+  const pts=n=>Array.from({length:41},(_,i)=>{const x=n*i/40;return `${X(x).toFixed(1)},${Y(y(x)).toFixed(1)}`});
+  cs.innerHTML=`<path d="M${X(0)},${H-m} L${pts(B).join(' L')} L${X(B)},${H-m}Z" fill="var(--up)" opacity=".18"/><polyline points="${pts(T).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(B)}" cy="${Y(y(B))}" r="4.5" fill="var(--up)"/><circle cx="${X(T)}" cy="${Y(ym)}" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(T)}" cy="${Y(ym)}" r="2.5" fill="var(--ink)"/>`;
+  $('#curveTxt').textContent=`Your buy ${B} SOL · pool at ${T} SOL`;
+}
+const roC=new ResizeObserver(drawCurve);roC.observe(cs);
+$('#lform').addEventListener('submit',e=>{e.preventDefault();const v=lv();if(LIVE){liveLaunch(v);return}
+  const steps=['Creating token','Deploying bonding curve',v.buy>0?`Buying ${v.buy} SOL`:'Skipping first buy','Adding to the deck'];
+  $('#ovh').textContent=`Launching ${v.tick}`;$('#ovl').innerHTML=steps.map(t=>`<li><i></i>${esc(t)}</li>`).join('');$('#ov').classList.add('on');
+  const li=[...document.querySelectorAll('#ovl li')];let k=0;
+  const nxt=()=>{if(k>0)li[k-1].className='ok';if(k<li.length){li[k].className='run';k++;setTimeout(nxt,RM?150:700)}else setTimeout(fin,RM?100:450)};
+  const fin=()=>{$('#ov').classList.remove('on');
+    const c=mkCoin({name:v.name,tick:v.tick,mc:4200,age:0,holders:1,dev:0,top10:100,img:limg,mine:true});c.hist=Array(80).fill(4200);c.drift=.002;
+    if(v.buy>0&&bal>=v.buy){bal-=v.buy;pos.push({id:'p'+Date.now(),cid:c.id,sol:v.buy,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl})}
+    filter='all';pinned=c.id;renderTop();renderStack();renderAll();go('trade');setTimeout(toDeck,50);toast(`${v.tick} is live on the curve`)};
+  nxt()});
+const mkV=(id,name,tick,hue,mc,up,seed)=>{let q=seed,y=1;const r=()=>(q=q*16807%2147483647)/2147483647,hist=[];for(let i=0;i<60;i++){y*=Math.exp((r()-.5)*.09+(up?.012:-.012));hist.push(mc/y)}hist.reverse();const c={id,name,tick,hue,mc,hist,age:[41,12,73][seed%3],dev:[1.2,6.8,2.4][seed%3],top10:[18,44,22][seed%3],holders:[312,88,640][seed%3],trades:[],grad:false,mine:false};
+  for(let i=0;i<7;i++)c.trades.push({i:6+Math.floor(r()*52),side:r()<.7==up?'b':'s',sol:+(.1+r()*1.2).toFixed(2),tr:Math.floor(r()*TR.length)});c.mc=hist[59];return c};
+const VCS=[mkV('vA','Gravel Cat','GRVL',28,41200,1,7),mkV('vB','Wet Frog','WETF',140,12800,0,11),mkV('vC','Night Snail','SNAIL',260,63000,1,13)];
+$('#vst').innerHTML=VCS.map((c,i)=>ticket(c,'').replace('<article class="tk ','<article style="z-index:'+(3-i)+'" id="'+c.id+'" class="tk ')).reverse().join('');
+$('#vA .feed').innerHTML=[[2,'b','0.42'],[5,'b','1.10'],[9,'s','0.30']].map(([t,sd,a])=>`<div class="fb ${sd}"><img alt="" src="${PFP[t]}"><span>${TR[t]}</span><em>${sd==='b'?'+':'−'}${a}</em></div>`).join('');
+const vDraw=()=>VCS.forEach(c=>drawPage($('#'+c.id),c,0));const roVst=new ResizeObserver(vDraw);roVst.observe($('#vst'));
+const toDeck=()=>$('#deck').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+$('#ctaStart').onclick=toDeck;$('#ctaStart2').onclick=toDeck;
+const bs=$('#bubSvg'),nodes=new Map();let bmode='mc',bW=0,bH=0,bVis=false,bRaf=0;
+
+function bubTargets(){
+  bW=bs.clientWidth;bH=bs.clientHeight;if(!bW)return;
+  const list=[...coins].sort((a,b)=>b.mc-a.mc).slice(0,bW<520?18:30);
+  const val=c=>bmode==='mc'?c.mc:(Math.abs(chg(c))+4)**1.3;
+  const tot=list.reduce((a,c)=>a+val(c),0),k=Math.sqrt(bW*bH*.52/(Math.PI*tot));
+  for(const c of list){let n=nodes.get(c.id);if(!n){n={id:c.id,x:bW/2+(rnd()-.5)*bW*.7,y:bH/2+(rnd()-.5)*bH*.7,vx:0,vy:0,r:4};nodes.set(c.id,n)}n.tr=Math.max(12,Math.sqrt(val(c))*k);n.keep=1}
+  for(const [id,n] of nodes){if(!n.keep)nodes.delete(id);else n.keep=0}
+}
+function bubStep(){
+  const a=[...nodes.values()];
+  for(const n of a){n.r+=(n.tr-n.r)*.08;n.vx+=(bW/2-n.x)*.0009+(rnd()-.5)*.05;n.vy+=(bH/2-n.y)*.001+(rnd()-.5)*.05}
+  for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];let dx=q.x-p.x,dy=q.y-p.y;const d=Math.hypot(dx,dy)||1,m=p.r+q.r+3;if(d<m){const f=(m-d)/d*.5;dx*=f;dy*=f;p.x-=dx;p.y-=dy;q.x+=dx;q.y+=dy}}
+  for(const n of a){n.vx*=.88;n.vy*=.88;n.x=Math.max(n.r,Math.min(bW-n.r,n.x+n.vx));n.y=Math.max(n.r,Math.min(bH-n.r,n.y+n.vy))}
+}
+function bubDraw(){
+  bs.innerHTML=[...nodes.values()].map(n=>{const c=byId(n.id),g=chg(c),col=g>=0?'var(--up)':'var(--dn)',op=Math.min(.42,.08+Math.abs(g)/250);
+    const lab=n.r>24?`<text y="${n.r>36?-2:5}">${esc(c.tick)}</text>${n.r>36?`<text class="m" y="15">${pct(g)}</text>`:''}`:'';
+    return `<g data-b="${n.id}" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})" style="cursor:pointer"><circle r="${n.r.toFixed(1)}" fill="${col}" fill-opacity="${op.toFixed(2)}" stroke="${col}" stroke-opacity=".6"/>${pinned===n.id?`<circle r="${(n.r+4).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`:''}${lab}</g>`}).join('');
+}
+function bubLoop(){bubStep();bubStep();bubStep();bubDraw();bRaf=bVis&&view==='trade'?requestAnimationFrame(bubLoop):0}
+function bubKick(){if(RM){bubTargets();for(let i=0;i<220;i++)bubStep();bubDraw();return}if(!bRaf&&bVis&&view==='trade')bRaf=requestAnimationFrame(bubLoop)}
+const ioB=new IntersectionObserver(e=>{bVis=e[0].isIntersecting;bubKick()});ioB.observe($('#bub'));
+const roB=new ResizeObserver(()=>{bubTargets();if(RM)bubKick()});roB.observe(bs);
+bs.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-b]');if(!g)return;const c=byId(g.dataset.b);
+  if(seen.has(c.id)){toast(`${c.tick} is already in your positions or history`);return}
+  if(swipes>=S.budget){toast('Daily deck is used up.');return}
+  pinned=c.id;checkin=false;renderStack();toDeck();toast(`${c.tick} is on top of your deck`)});
+$('#bseg').addEventListener('click',e=>{const t=e.target.closest('[data-bm]');if(!t)return;bmode=t.dataset.bm;$('#bseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));bubTargets();bubKick()});
+
+const tapeR=()=>{const h=[...coins].sort((a,b)=>b.mc-a.mc).slice(0,16).map(c=>`<span><b>${esc(c.tick)}</b>${fmt$(c.mc)} <i class="${cls(chg(c))}" style="font-style:normal">${pct(chg(c))}</i></span>`).join('');$('#tape').innerHTML=h+h};
+const cl1=x=>Math.max(0,Math.min(1,x)),ez=x=>x<.5?2*x*x:1-((-2*x+2)**2)/2,sg=(t,a,b)=>cl1((t-a)/(b-a));
+const VT=13,SC=[[0,6],[6,9.6],[9.6,13]];
+const vA=$('#vA'),vB=$('#vB'),vC=$('#vC'),fing=$('#fing'),vt=$('#vt'),pLine=$('#pLine'),lc=$('#lc');
+const PD=Array.from({length:60},(_,i)=>{const x=i/59;return 1+.6*x**1.6+Math.sin(i*.8)*.04*(1-x)-(i>12&&i<24?.07*Math.sin((i-12)/12*Math.PI):0)});PD[59]=1.6;
+const py=v=>148-(v-1)/.6*112;
+pLine.setAttribute('points',PD.map((v,i)=>`${(10+i/59*240).toFixed(1)},${py(v).toFixed(1)}`).join(' '));
+const pLen=pLine.getTotalLength(),lLen=lc.getTotalLength();pLine.style.strokeDasharray=pLen;lc.style.strokeDasharray=lLen;
+let vt0=performance.now(),voff=0,vRaf=0,vVis=false;
+function vf(t){
+  $('#scD').style.opacity=1-sg(t,5.7,6);$('#scP').style.opacity=sg(t,6,6.3)*(1-sg(t,9.3,9.6));$('#scL').style.opacity=sg(t,9.6,9.9)*(1-sg(t,12.7,13));
+  const ax=t<1.8?ez(sg(t,.8,1.8))*70:70+ez(sg(t,1.8,2.3))*330;
+  vA.style.transform=`translateX(${ax}px) rotate(${ax/16}deg)`;vA.querySelector('.stamp.b').style.opacity=cl1(ax/45);
+  const bU=ez(sg(t,1.9,2.4)),bx=t<4.2?-ez(sg(t,3.2,4.2))*70:-70-ez(sg(t,4.2,4.7))*330;
+  vB.style.transform=`translate(${bx}px,${(1-bU)*9}px) scale(${.95+.05*bU}) rotate(${bx/16}deg)`;vB.querySelector('.stamp.p').style.opacity=cl1(-bx/45);
+  const cU=ez(sg(t,4.3,4.8));vC.style.transform=`translateY(${(1-bU)*9+(1-cU)*9}px) scale(${.9+.05*bU+.05*cU})`;
+  let fo=0,fx=0;if(t<3){fo=sg(t,.4,.7)*(1-sg(t,1.8,2.1));fx=ax}else if(t<5){fo=sg(t,2.8,3.1)*(1-sg(t,4.2,4.5));fx=bx}
+  fing.style.opacity=fo;fing.style.transform=`translateX(${fx}px) scale(${1-.15*(fo>.9?1:0)})`;
+  $('#vBuy').style.transform=`scale(${1+.08*Math.sin(Math.PI*sg(t,1.8,2.2))})`;$('#vPass').style.transform=`scale(${1+.08*Math.sin(Math.PI*sg(t,4.2,4.6))})`;
+  vt.style.opacity=sg(t,2.1,2.35)*(1-sg(t,3.3,3.55));vt.style.transform=`translateY(${(1-sg(t,2.1,2.35))*8}px)`;
+  const p=ez(sg(t,6.3,8.6)),k=Math.round(p*59),v=PD[k];pLine.style.strokeDashoffset=pLen*(1-p);
+  const pd=$('#pDot');pd.setAttribute('cx',10+k/59*240);pd.setAttribute('cy',py(v));
+  const pp=$('#pPnl');pp.textContent=pct((v-1)*100);pp.className='vbig '+cls(v-1);
+  const hit=sg(t,8.6,9.1),pb=$('#pBurst');pb.setAttribute('cx',250);pb.setAttribute('cy',py(1.6));pb.setAttribute('r',(6+hit*28).toFixed(1));pb.setAttribute('opacity',(t>8.6?1-hit:0).toFixed(2));
+  $('#pStat').textContent=t>8.6?'Take-profit hit · sold for +0.150 SOL':'Holding · exits set at buy';
+  const q=ez(sg(t,9.9,11.8)),pt=lc.getPointAtLength(q*lLen);lc.style.strokeDashoffset=lLen*(1-q);
+  const ld=$('#lDot');ld.setAttribute('cx',pt.x);ld.setAttribute('cy',pt.y);$('#lPct').textContent=(q*85).toFixed(1);
+  const pool=ez(sg(t,11.8,12.3));$('#lPool').setAttribute('transform',`translate(226 52) scale(${pool})`);$('#lPoolT').setAttribute('opacity',pool);
+  $('#lStat').textContent=t>11.8?'Migrated to a Raydium pool':'Bonding curve filling';
+  document.querySelectorAll('#chips .chip').forEach((c,i)=>{const[a,b]=SC[i];c.querySelector('b').style.width=sg(t,a,b)*100+'%';c.classList.toggle('on',t>=a&&t<b)});
+}
+const vtime=now=>((((now-vt0)/1000+voff)%VT)+VT)%VT;
+function vLoop(now){vf(vtime(now));vRaf=vVis&&view==='trade'&&!document.hidden?requestAnimationFrame(vLoop):0}
+function vKick(){if(RM){vf(1.6);return}if(!vRaf&&vVis&&view==='trade'&&!document.hidden)vRaf=requestAnimationFrame(vLoop)}
+const ioV=new IntersectionObserver(e=>{vVis=e[0].isIntersecting;vKick()});ioV.observe($('#player'));
+document.addEventListener('visibilitychange',vKick);
+$('#chips').addEventListener('click',e=>{const c=e.target.closest('[data-sc]');if(!c)return;const a=SC[+c.dataset.sc][0];voff=a-(performance.now()-vt0)/1000;if(RM)vf(a+1.6)});
+{
+const A0=(r,i,ring)=>`<circle r="${r+1.8}" fill="${ring}"/><image href="${avU(i)}" x="${-r}" y="${-r}" width="${2*r}" height="${2*r}"/>`;
+const pop=(x,y,inner,t,e=.94)=>`<g transform="translate(${x} ${y})"><g>${RM?'':`<animateTransform attributeName="transform" type="scale" values="0;0;1.25;1;1;0" keyTimes="0;${t};${(t+.04).toFixed(3)};${(t+.07).toFixed(3)};${e};1" dur="6s" repeatCount="indefinite"/>`}${inner}</g></g>`;
+const an=(a,v,kt)=>RM?'':`<animate attributeName="${a}" values="${v}" keyTimes="${kt}" dur="6s" repeatCount="indefinite"/>`;
+const card=(x,y,w,h,col)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#0f0f12"/><polyline points="${Array.from({length:9},(_,i)=>`${x+6+i*(w-12)/8},${(y+h*.55-(col===UP?i*2.6:-i*1.6)+Math.sin(i*1.7)*4).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2"/><rect x="${x+8}" y="${y+h-22}" width="${w*.5}" height="6" rx="3" fill="#fff"/><rect x="${x+8}" y="${y+h-12}" width="${w*.32}" height="4" rx="2" fill="#fff" opacity=".4"/>`;
+const s1=`<svg viewBox="0 0 240 150" class="anim" aria-hidden="true"><g transform="translate(6 4) scale(.94)" opacity=".55">${card(84,12,72,98,DN)}</g>
+  <g class="hw1f">${card(82,10,76,100,UP)}<g transform="translate(118 50)">${A0(6,3,UP)}</g><g transform="translate(140 42)">${A0(5,8,UP)}</g>
+  <g class="hw1b"><rect x="88" y="18" width="40" height="20" rx="4" fill="none" stroke="${UP}" stroke-width="2.5" transform="rotate(-14 108 28)"/><text x="108" y="33" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="13" fill="${UP}" transform="rotate(-14 108 28)">BUY</text></g>
+  <g class="hw1p"><rect x="110" y="18" width="44" height="20" rx="4" fill="none" stroke="${DN}" stroke-width="2.5" transform="rotate(14 132 28)"/><text x="132" y="33" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="13" fill="${DN}" transform="rotate(14 132 28)">PASS</text></g></g>
+  <g class="hw1u"><rect x="160" y="70" width="62" height="20" rx="10" fill="var(--ink)"/><g transform="translate(170 80)">${A0(7,-1,'var(--ink)')}</g><text x="182" y="85" font-size="13" fill="${UP}" font-family="Geist Mono,monospace">+0.25</text></g>
+  <g class="hw1x"><circle cx="98" cy="132" r="12" fill="var(--bg)" stroke="var(--line)"/><path d="M94 128l8 8m0-8-8 8" stroke="#ff4f5e" stroke-width="2.4" stroke-linecap="round"/></g>
+  <circle cx="120" cy="132" r="8" fill="var(--bg)" stroke="var(--line)"/><path d="M120 127.5l1.4 2.9 3.1.5-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.5z" fill="#3a8dff"/>
+  <g class="hw1h"><circle cx="142" cy="132" r="12" fill="var(--bg)" stroke="var(--line)"/><path d="M143.5 125l-6 8h4l-1 6 6.5-8h-4z" fill="#12b874"/></g></svg>`;
+const P2=Array.from({length:30},(_,i)=>{const x=i/29;return [18+x*172,92-x**1.5*64+Math.sin(i*1.3)*5*(1-x)]});P2[29]=[190,28];
+const pp=P2.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
+const s2=`<svg viewBox="0 0 240 150" class="anim" aria-hidden="true"><defs><linearGradient id="hw2g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${UP}" stop-opacity=".45"/><stop offset="1" stop-color="${UP}" stop-opacity="0"/></linearGradient><clipPath id="hw2c"><rect x="0" y="0" height="150" width="${RM?240:0}">${an('width','0;196;196;0','0;.62;.96;1')}</rect></clipPath></defs>
+  <line x1="12" x2="228" y1="28" y2="28" stroke="${UP}" stroke-dasharray="4 4"/><text x="228" y="20" text-anchor="end" font-size="13" fill="${UP}" font-family="Geist Mono,monospace">TP +60%</text>
+  <line x1="12" x2="228" y1="118" y2="118" stroke="${DN}" stroke-dasharray="4 4"/><text x="228" y="136" text-anchor="end" font-size="13" fill="${DN}" font-family="Geist Mono,monospace">SL −25%</text>
+  <line x1="12" x2="228" y1="92" y2="92" stroke="var(--line)"/>
+  <g clip-path="url(#hw2c)"><path d="M18,118 L${pp.replace(/ /g,' L')} L190,118Z" fill="url(#hw2g)"/><polyline points="${pp}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/></g>
+  ${pop(18,92,A0(7,-1,UP),.02)}${[[7,1,UP],[13,5,UP],[18,9,DN],[23,12,UP]].map(([k,i,cc])=>pop(P2[k][0],P2[k][1]-12,A0(6,i,cc),+(.02+k/29*.6).toFixed(3))).join('')}
+  <circle cx="190" cy="28" r="0" fill="none" stroke="${UP}" stroke-width="2">${an('r','0;0;24;24','0;.63;.76;1')}${an('opacity','0;1;0;0','0;.63;.76;1')}</circle>
+  ${pop(150,52,`<rect x="-34" y="-12" width="68" height="24" rx="12" fill="${UP}"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="600" fill="#04140c" font-family="Geist,sans-serif">Sold +60%</text>`,.64)}</svg>`;
+const s3=`<svg viewBox="0 0 240 150" class="anim" aria-hidden="true">${Array.from({length:10},(_,i)=>{const x=16+i*21,t=+(.04+i*.055).toFixed(3);return `<rect x="${x}" y="16" width="16" height="22" rx="4" fill="var(--line)"/><rect x="${x}" y="16" width="16" height="22" rx="4" fill="var(--ink)" opacity="${RM?1:0}">${an('opacity','0;0;1;1;0',`0;${t};${(t+.02).toFixed(3)};.95;1`)}</rect>`}).join('')}
+  <text x="16" y="60" font-size="13" fill="var(--mute)" font-family="Geist,sans-serif" opacity="${RM?0:1}">${an('opacity','1;1;0;0;1','0;.58;.6;.97;1')}Dealing today's deck</text>
+  <text x="16" y="60" font-size="13" fill="var(--ink)" font-weight="600" font-family="Geist,sans-serif" opacity="${RM?1:0}">${an('opacity','0;0;1;1;0','0;.6;.62;.95;1')}Done for today, 10 / 10</text>
+  ${[0,1,2].map(i=>pop(28+i*22,92,A0(9,[2,6,11][i],UP),+(.08+i*.1).toFixed(2))).join('')}
+  ${pop(98,92,`<circle r="11" fill="var(--bg)" stroke="${DN}" stroke-width="2" stroke-dasharray="3 3"/><path d="M-4-4l8 8m0-8-8 8" stroke="${DN}" stroke-width="2" stroke-linecap="round"/>`,.4,.56)}
+  <text x="16" y="126" font-size="13" fill="var(--mute)" font-family="Geist Mono,monospace">3 / 3 open</text>
+  ${pop(160,92,`<rect x="-44" y="-13" width="88" height="26" rx="13" fill="var(--ink)"/><text y="4.5" text-anchor="middle" font-size="13" fill="var(--bg)" font-family="Geist,sans-serif">Still on plan?</text>`,.3,.5)}
+  <g transform="translate(200 100)"><g class="hw3s"><path d="M-8 0v-7a8 8 0 0 1 16 0v7" fill="none" stroke="var(--ink)" stroke-width="2.4"/></g><rect x="-13" y="-1" width="26" height="22" rx="5" fill="var(--ink)"/><circle cy="9" r="2.5" fill="var(--bg)"/></g></svg>`;
+const bz=u=>{const a=[16,132],b=[80,130],c2=[140,106],d=[180,38],m=1-u;return [m**3*a[0]+3*m*m*u*b[0]+3*m*u*u*c2[0]+u**3*d[0],m**3*a[1]+3*m*m*u*b[1]+3*m*u*u*c2[1]+u**3*d[1]]};
+const s4=`<svg viewBox="0 0 240 150" class="anim" aria-hidden="true"><path d="M16 132C80 130 140 106 180 38" fill="none" stroke="var(--line)" stroke-width="3"/>
+  <path d="M16 132C80 130 140 106 180 38" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="${RM?0:260}">${an('stroke-dashoffset','260;0;0;260','0;.66;.96;1')}</path>
+  ${[.15,.3,.45,.6,.78].map((u,i)=>{const[x,y]=bz(u);return pop(x.toFixed(1),(y-14).toFixed(1),A0(7,[1,4,7,10,13][i],UP),+(u*.66).toFixed(3))}).join('')}
+  ${RM?'':`<circle r="5" fill="${UP}"><animateMotion dur="6s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.66;1" calcMode="linear" path="M16 132C80 130 140 106 180 38"/></circle>`}
+  <circle cx="200" cy="38" r="16" fill="none" stroke="${UP}" stroke-width="2" opacity="0">${an('r','16;16;34;34','0;.7;.86;1')}${an('opacity','0;0;.9;0','0;.7;.71;.86')}</circle>
+  ${pop(200,38,`<circle r="16" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><circle r="6" fill="var(--ink)"/>`,.68)}
+  ${pop(226,72,`<text text-anchor="end" font-size="13" font-weight="600" fill="var(--ink)" font-family="Geist,sans-serif">Raydium pool</text>`,.72)}
+  <rect x="16" y="142" width="120" height="4" rx="2" fill="var(--line)"/><rect x="16" y="142" width="${RM?120:0}" height="4" rx="2" fill="${UP}">${an('width','0;120;120;0','0;.66;.96;1')}</rect></svg>`;
+const ST=[[s1,'Swipe','Right buys at your preset size. Left passes. Up saves it to your watchlist. Made a mistake? Undo brings back the last pass.'],[s2,'Exits set at buy','Take-profit and stop-loss go on with every buy. You see who else is buying and selling, and the trade closes itself.'],[s3,'Limits built in','A daily deck, a cap on open trades, a hold lock and check-ins. That is what stops you hopping from coin to coin.'],[s4,'Launch on Raydium','Buyers fill a Raydium LaunchLab bonding curve. When it is full, liquidity moves to a Raydium pool on its own.']];
+$('#steps').innerHTML=ST.map(([g,h,p],i)=>`<div class="step">${g}<small>0${i+1}</small><h4>${h}</h4><p>${p}</p></div>`).join('');
+}
+function renderHead(){$('#hBal').textContent=LIVE&&!chain.address()?'—':bal.toFixed(LIVE?3:2);$('#hOpen').textContent=pos.length;$('#hStreak').textContent=streak}
+function renderAll(){renderHead();renderPace();renderSide();if(view==='positions')renderPos();if(view==='results')renderResults()}
+const I=(d)=>`<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const NAV=[['trade','Trade',I('<rect x="4" y="3" width="10" height="14" rx="2"/><path d="M16.5 6v9.5a2 2 0 0 1-2 2H7"/>')],['positions','Positions',I('<path d="M3 17h14M6 13V9M10 13V5M14 13V8"/>')],['launch','Launch',I('<path d="M10 3v14M3 10h14"/>')],['results','Results',I('<path d="M3 14l4-4 3 3 7-7"/><path d="M13 6h4v4"/>')],['settings','Limits',I('<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>')]];
+function go(v){if(!NAV.some(n=>n[0]===v)&&v!=='admin')v='trade';view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  $('#nav').innerHTML=NAV.map(([k,l,ic])=>`<button data-go="${k}" ${k===v?'aria-current="page"':''}>${ic}${l}</button>`).join('');
+  if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+  if(v==='positions')renderPos();if(v==='results')renderResults();if(v==='launch'){renderPrev();drawCurve()}if(v==='admin')renderAdmin();if(v==='settings')renderFees();if(v==='trade'){bubKick();vKick()}$('main').scrollTop=0}
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+function tick(){
+  if(!LIVE)for(const c of coins){c.mc=Math.max(800,c.mc*Math.exp(gauss()*c.vol+c.drift));c.hist.push(c.mc);c.hist.shift();c.age+=1/60;
+    for(const t of c.trades)t.i--;c.trades=c.trades.filter(t=>t.i>=0);if(rnd()<.3){const t={i:c.hist.length-1,side:rnd()<.62?'b':'s',sol:+(.05+rnd()**2*1.8).toFixed(2),tr:Math.floor(rnd()*TR.length)};c.trades.push(t);spawnFloat(c,t)}
+    if(!c.grad&&c.mc>=GRAD){c.grad=true;if(c.mine)toast(`${c.tick} migrated to a Raydium pool`)}
+    if(rnd()<.02)c.holders+=Math.round(rnd()*6)}
+  for(const p of [...pos]){const r=cur(p);if(r>=1+p.tp/100)close(p,'Take-profit');else if(r<=1-p.sl/100)close(p,'Stop-loss')}
+  if(!LIVE&&rnd()<.04)mkCoin({age:0,mc:3000+rnd()*3000,holders:Math.round(5+rnd()*30)});
+  if(!drag&&view==='trade'){for(const c of deck().slice(0,2)){const m=document.querySelector(`[data-mc="${c.id}"]`);if(!m)continue;m.textContent=fmt$(c.mc);const h=document.querySelector(`[data-ch="${c.id}"]`);h.textContent=pct(chg(c));h.className='num '+cls(chg(c))}
+    const te=$('#stack .tk.top');if(te&&cpage===0)drawPage(te,byId(te.dataset.id),0)}
+  if(view==='trade'&&!drag)renderQueue();bubTargets();if(RM&&bVis)bubKick();if(Date.now()%3000<1000)tapeR();renderAll();
+}
+if(!LIVE){const c0=byId('c0');buy(c0,.25);$('#toast').classList.remove('on');pos[0].entry=c0.mc/1.18;pos[0].t0-=40000;
+const c1=byId('c3');watch.push({cid:c1.id,at:c1.mc*1.12});seen.add('c0');seen.add('c3');swipes=4;
+recent.push({cid:'c5',sol:.5,r:1.6,why:'Take-profit',t:Date.now()-900000});}
+tapeR();renderTop();renderStack();renderSets();go(location.hash.slice(1)||'trade');renderAll();
+setInterval(tick,1000);
+// ================= live mode: wallet, real launches and trades on Raydium LaunchLab =================
+var liveLoaded=false;
+const errMsg=e=>{const m=String(e?.message||e||'Something went wrong');return /reject|denied|cancel|declin/i.test(m)?'Cancelled in your wallet':m.length>160?m.slice(0,157)+'…':m};
+const posKey=()=>'rizz.pos.'+(chain.address()||'none');
+function savePos(){if(!LIVE)return;try{localStorage.setItem(posKey(),JSON.stringify({pos:pos.map(({busy,...p})=>p),recent:recent.slice(0,60),watch:watch.slice(0,60)}))}catch(e){}}
+function loadPos(){if(!LIVE)return;pos.length=0;recent.length=0;watch.length=0;try{const j=JSON.parse(localStorage.getItem(posKey())||'{}');pos.push(...(j.pos||[]));recent.push(...(j.recent||[]));watch.push(...(j.watch||[]))}catch(e){}renderAll()}
+async function refreshBal(){if(!LIVE||!chain.address())return;try{bal=await chain.solBalance();renderHead()}catch(e){}}
+
+function resample(a,n){if(a.length===n)return a;const o=[];for(let i=0;i<n;i++){const x=i/(n-1)*(a.length-1),l=Math.floor(x),h=Math.min(a.length-1,l+1),f=x-l;o.push(a[l]*(1-f)+a[h]*f)}return o}
+function mapCoin(a){
+  const su=CFG.solUsd||150,sup=a.supply||1e9,mc=a.mcUsd||(a.priceSol||0)*sup*su;
+  const k=(a.kline||[]).filter(x=>x.c>0);let hist=k.map(x=>x.c*sup*su);
+  if(hist.length<2)hist=[mc,mc];hist=resample(hist,60);hist[59]=mc;
+  const t0=k.length>1?k[0].t:(a.createdAt||Date.now()-3600e3),span=Math.max(1,Date.now()-t0);
+  const trades=(a.trades||[]).slice(-40).map(t=>({i:Math.max(0,Math.min(59,Math.round((t.t-t0)/span*59))),side:t.side,sol:+(+t.sol).toFixed(3),tr:t.owner,sig:t.sig}));
+  return {id:a.mint,mint:a.mint,poolId:a.poolId,name:a.name||a.symbol,tick:a.symbol,mc,hist,holders:0,dev:a.devPct??0,top10:a.top10Pct??0,
+    age:Math.max(0,(Date.now()-(a.createdAt||Date.now()))/60000),vol:.02,hue:hashN(a.mint)%360,img:a.image||null,
+    mine:!!chain.address()&&a.creator===chain.address(),desc:a.description||'',grad:!!a.graduated,curve:a.curve,raised:a.raisedSol,
+    volUsd:a.volumeUsd,trades,sigs:trades.map(t=>t.sig),live:true,creator:a.creator,hl:(a.holders||[]).map(h=>({p:h.pct,tr:h.owner,dev:h.dev?1:0}))};
+}
+async function loadLive(){
+  try{
+    const j=await (await fetch('/api/coins')).json();CFG.solUsd=j.solUsd||CFG.solUsd;
+    const first=!liveLoaded;
+    for(const a of j.coins||[]){const m=mapCoin(a),ex=byId(m.id);
+      if(ex){const old=new Set(ex.sigs||[]);Object.assign(ex,m);if(!first)for(const t of m.trades)if(t.sig&&!old.has(t.sig))spawnFloat(ex,t)}
+      else coins.push(m)}
+    liveLoaded=true;
+    if(first||!$('#stack .tk'))renderStack();
+    bubTargets();tapeR();renderAll();
+  }catch(e){console.warn('coins',e)}
+}
+
+async function liveBuy(c,amt){
+  toast(`Approve the ${amt} SOL buy of ${c.tick} in your wallet`);
+  try{
+    await chain.buy(c,amt,500,s=>{if(s==='sent')toast(`Buying ${c.tick}…`)});
+    let tb={raw:'0'};for(let i=0;i<5&&tb.raw==='0';i++){tb=await chain.tokenBalance(c.mint).catch(()=>({raw:'0'}));if(tb.raw==='0')await sleep(1500)}
+    pos.push({id:'p'+Date.now(),cid:c.id,sol:amt,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl});savePos();
+    toast(`Bought ${c.tick} · TP +${S.tp}% · SL −${S.sl}%`);refreshBal();renderAll();
+  }catch(e){toast(errMsg(e));seen.delete(c.id);swipes=Math.max(0,swipes-1);pinned=c.id;renderStack();renderAll()}
+}
+async function liveSell(p,why){
+  if(p.busy)return;if(why!=='Sold'&&p.snooze&&Date.now()<p.snooze)return;
+  const c=byId(p.cid);if(!c)return;
+  if(c.grad){if(why==='Sold')toast(`${c.tick} now trades in a Raydium pool. Sell it on raydium.io.`);p.snooze=Date.now()+600000;return}
+  p.busy=true;
+  try{
+    const tb=await chain.tokenBalance(c.mint);
+    if(tb.raw==='0'){pos.splice(pos.indexOf(p),1);savePos();toast(`No ${c.tick} left in this wallet`);return}
+    toast(`${why}: approve selling ${c.tick} in your wallet`);
+    await chain.sell(c,tb.raw,800,s=>{if(s==='sent')toast(`Selling ${c.tick}…`)});
+    const r=cur(p),g=p.sol*(r-1);pos.splice(pos.indexOf(p),1);recent.unshift({cid:p.cid,sol:p.sol,r,why,t:Date.now()});
+    stats.closed++;stats.net+=g;if(g>0){stats.wins++;streak++}else streak=0;stats.best=Math.max(stats.best,(r-1)*100);save();savePos();
+    toast(`${why} · ${c.tick} about ${pct((r-1)*100)}`);refreshBal();
+  }catch(e){toast(errMsg(e));p.snooze=Date.now()+60000}
+  finally{p.busy=false;renderAll()}
+}
+async function liveLaunch(v){
+  if(!chain.address()){openWallet();return}
+  if(!CFG.platformId){toast('The Rizz platform is not configured on the server yet.');return}
+  const steps=['Saving image and details','Approve in your wallet','Confirming on Solana','Adding to the deck'];
+  $('#ovh').textContent=`Launching ${v.tick}`;$('#ovl').innerHTML=steps.map(t=>`<li><i></i>${esc(t)}</li>`).join('')+'<li id="ovErr" style="display:none"></li>';$('#ov').classList.add('on');
+  const li=[...document.querySelectorAll('#ovl li')].slice(0,4),set=k=>li.forEach((l,i)=>l.className=i<k?'ok':i===k?'run':'');
+  try{
+    set(0);
+    const r=await fetch('/api/metadata',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:v.name,symbol:v.tick,description:v.desc,twitter:$('#lX').value,telegram:$('#lTg').value,website:$('#lWeb').value,image:limg,creator:chain.address()})});
+    const meta=await r.json();if(!r.ok)throw new Error(meta.error||'Upload failed');
+    set(1);
+    const res=await chain.launch({platformId:CFG.platformId,name:v.name,symbol:v.tick,uri:meta.uri,buySol:v.buy},s=>{if(s==='sent')set(2)});
+    set(3);
+    await fetch('/api/launched',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({metaId:meta.id,mint:res.mint,poolId:res.poolId,signature:res.sig,creator:chain.address()})});
+    await loadLive();
+    if(v.buy>0){const c=byId(res.mint);if(c){pos.push({id:'p'+Date.now(),cid:c.id,sol:v.buy,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl});savePos()}}
+    set(4);await sleep(400);$('#ov').classList.remove('on');
+    filter='all';pinned=res.mint;renderTop();renderStack();renderAll();go('trade');setTimeout(toDeck,50);toast(`${v.tick} is live on the curve`);refreshBal();
+  }catch(e){const x=$('#ovErr');x.style.display='block';x.innerHTML=`<span style="color:var(--dn)">${esc(errMsg(e))}</span> <button class="sm" id="ovClose">Close</button>`;$('#ovClose').onclick=()=>$('#ov').classList.remove('on')}
+}
+
+// ----- wallet modal
+function modal(html){const m=$('#wm');m.querySelector('.wmb').innerHTML=html+'<button class="sm" id="wmX" style="margin-top:14px">Close</button>';m.classList.add('on');$('#wmX').onclick=()=>m.classList.remove('on')}
+function openWallet(){
+  if(!LIVE){modal(`<h3 class="ovh">Practice mode</h3><p class="mute">Switch to Live in the header to connect a wallet and trade with real SOL.</p>`);return}
+  const a=chain.address();
+  if(a){modal(`<h3 class="ovh">Wallet</h3><p class="num" style="overflow-wrap:anywhere">${esc(a)}</p><p class="mute">${esc(chain.walletName()||'')} · ${bal.toFixed(3)} SOL</p><button class="go" id="wDisc" style="width:100%">Disconnect</button>`);
+    $('#wDisc').onclick=async()=>{await chain.disconnect();$('#wm').classList.remove('on')};return}
+  const ws=chain.listWallets();
+  modal(`<h3 class="ovh">Connect a wallet</h3>${ws.length?`<div class="wl">${ws.map((w,i)=>`<button data-wi="${i}"><img alt="" src="${esc(w.icon)}">${esc(w.name)}</button>`).join('')}</div>`:`<p class="mute">No Solana wallet found in this browser. Install <a href="https://phantom.com" target="_blank" rel="noopener">Phantom</a>, <a href="https://solflare.com" target="_blank" rel="noopener">Solflare</a> or <a href="https://backpack.app" target="_blank" rel="noopener">Backpack</a>, then reload. On a phone, open this site inside your wallet app's browser.</p>`}`);
+  document.querySelectorAll('[data-wi]').forEach(b=>b.onclick=async()=>{try{await chain.connect(ws[+b.dataset.wi]);$('#wm').classList.remove('on')}catch(e){toast(errMsg(e))}});
+}
+function walletUi(){const a=chain.address();$('#wallet').textContent=a?a.slice(0,4)+'…'+a.slice(-4):'Connect wallet';
+  for(const c of coins)if(c.live)c.mine=!!a&&c.creator===a;loadPos();refreshBal();renderHead();if(view==='settings')renderFees();if(view==='admin')renderAdmin()}
+
+// ----- creator fees (Limits page) and platform admin
+async function renderFees(){const el=$('#fees');if(!el)return;
+  if(!LIVE){el.innerHTML='<p class="note">Creator fees are paid in Live mode.</p>';return}
+  if(!chain.address()){el.innerHTML='<p class="note">Connect a wallet to see creator fees from coins you launched.</p>';return}
+  const owed=await chain.creatorFeesOwed();
+  el.innerHTML=`<div class="set"><label>Creator fees to claim<small>0.5% of every curve trade on coins you launched</small></label><span></span><output>${owed.toFixed(4)} SOL</output></div><button class="sm" id="claimC" ${owed>0?'':'disabled'} style="margin-top:12px">Claim creator fees</button>`;
+  $('#claimC').onclick=async()=>{try{toast('Approve the claim in your wallet');await chain.claimCreatorFees();toast('Creator fees claimed');renderFees();refreshBal()}catch(e){toast(errMsg(e))}}}
+
+async function renderAdmin(){const el=$('#adminBody');el.innerHTML='<p class="note">Loading platform…</p>';
+  let p;try{p=await (await fetch('/api/platform')).json()}catch(e){el.innerHTML='<p class="note">Could not reach the server.</p>';return}
+  const me=chain.address(),isAdmin=me&&me===p.admin;
+  if(!p.configured){el.innerHTML='<p class="note">Set ADMIN_WALLET on the server to the wallet that will own the platform, then reload.</p>';return}
+  const row=(k,v)=>`<tr><td class="mute">${k}</td><td class="num" style="overflow-wrap:anywhere">${v}</td></tr>`;
+  if(!p.exists){
+    let cfgs=[];try{cfgs=await (await fetch('/api/cpmm-configs')).json()}catch(e){}
+    const opts=(Array.isArray(cfgs)?cfgs:[]).sort((a,b)=>a.tradeFeeRate-b.tradeFeeRate).map(c=>`<option value="${esc(c.id)}" ${c.tradeFeeRate===2500?'selected':''}>${(c.tradeFeeRate/1e4).toFixed(2)}% pool fee${c.creatorFeeRate?` (+${(c.creatorFeeRate/1e4).toFixed(2)}% creator)`:''}</option>`).join('');
+    el.innerHTML=`<p>The platform account does not exist yet. Creating it is a one-time transaction from the admin wallet, paid in SOL.</p>
+    <div class="scroll"><table>${row('Admin wallet',esc(p.admin))}${row('Platform ID (once created)',esc(p.platformId))}${row('Platform fee','1% of every curve buy and sell')}${row('Creator fee','0.5% of every curve buy and sell')}${row('LP at graduation','10% locked to the platform, 90% burned')}${row('Fee wallet','Admin wallet')}</table></div>
+    <label style="margin-top:14px">Pool fee tier after graduation<select id="cpCfg" style="height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:16px;background:var(--bg);color:var(--ink)">${opts||'<option value="">Could not load fee tiers</option>'}</select></label>
+    ${isAdmin?'<button class="go" id="mkPlat" style="width:100%;margin-top:14px">Create the Rizz platform</button>':`<p class="note">Connect the admin wallet ${esc(p.admin.slice(0,4)+'…'+p.admin.slice(-4))} to create the platform.</p>`}`;
+    if(isAdmin)$('#mkPlat').onclick=async()=>{const id=$('#cpCfg').value;if(!id){toast('Pick a pool fee tier');return}
+      try{toast('Approve the platform transaction in your wallet');await chain.createPlatform({cpConfigId:id,name:'Rizz',web:location.origin,img:location.origin+'/logo.svg'});toast('Platform created');renderAdmin()}catch(e){toast(errMsg(e))}};
+    return}
+  el.innerHTML=`<div class="scroll"><table>${row('Platform ID',esc(p.platformId))}${row('Name',esc(p.name))}${row('Platform fee',(p.feeRate/1e4).toFixed(2)+'%')}${row('Creator fee',(p.creatorFeeRate/1e4).toFixed(2)+'%')}${row('LP to platform at graduation',(p.platformScale/1e4).toFixed(0)+'%')}${row('Fee wallet',esc(p.claimWallet))}${row('Unclaimed platform fees',(p.unclaimedSol||0).toFixed(4)+' SOL')}</table></div>
+    ${isAdmin?`<button class="go" id="claimP" style="width:100%;margin-top:14px" ${(p.unclaimedSol||0)>0?'':'disabled'}>Claim platform fees</button>`:'<p class="note">Connect the admin wallet to claim fees.</p>'}`;
+  if(isAdmin&&$('#claimP'))$('#claimP').onclick=async()=>{try{toast('Approve the claim in your wallet');await chain.claimPlatformFees(p.platformId);toast('Platform fees claimed');renderAdmin()}catch(e){toast(errMsg(e))}};
+}
+
+// ----- mode switch and boot
+document.querySelectorAll('[data-mode]').forEach(b=>{b.setAttribute('aria-pressed',(b.dataset.mode==='live')===LIVE);b.onclick=()=>{try{localStorage.setItem('rizz.mode',b.dataset.mode)}catch(e){}location.reload()}});
+document.body.classList.toggle('practice',!LIVE);
+if(LIVE){
+  if($('#resetBal'))$('#resetBal').style.display='none';bal=0;
+  chain.onChange(walletUi);
+  fetch('/api/config').then(r=>r.json()).then(j=>{Object.assign(CFG,j);loadLive()}).catch(()=>loadLive());
+  setInterval(loadLive,5000);setInterval(refreshBal,20000);
+  const tryAuto=()=>chain.autoConnect().then(a=>{if(a)walletUi()});tryAuto();chain.onWalletsRegistered(()=>{if(!chain.address())tryAuto()});
+  walletUi();
+}

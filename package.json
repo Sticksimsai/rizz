@@ -1,0 +1,29 @@
+{
+  "name": "rizz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rizz: swipe-to-trade memecoin launchpad on Raydium LaunchLab",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "@raydium-io/raydium-sdk-v2": "^0.2.87-alpha",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.98.4",
+    "@wallet-standard/app": "^1.1.1",
+    "bn.js": "^5.2.5",
+    "decimal.js": "^10.6.0",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0",
+    "vite-plugin-node-polyfills": "^0.28.0"
+  }
+}

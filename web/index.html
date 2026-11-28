@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rizz</title>
+<meta name="description" content="Swipe to trade new Solana memecoins on Raydium LaunchLab, one card at a time.">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,200..900&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap">
+<style>
+/* VOICE plain trading terminal; quiet, exact, nothing decorative
+   IDEA a broker's order ticket: one instrument at a time, numbers first
+   PICTURE the single coin ticket with a full-width price line, in the centre column
+   COLOUR white / near-black, grey hairlines, green and red only for price direction
+   TYPE Geist throughout, Geist Mono for figures
+   LAYOUT desktop: sidebar, queue | ticket | positions. Phone: header, ticket, tab bar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0c);--ink:light-dark(#0b0b0c,#f2f2f2);--mute:light-dark(#77777c,#8b8b92);--line:light-dark(#ececee,#222226);--soft:light-dark(#f6f6f7,#151518);--up:light-dark(#00a35c,#2fd68a);--dn:light-dark(#e5484d,#ff6369)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.num{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.mute{color:var(--mute)}
+.shell{height:100%;display:grid;grid-template:"top top" auto "nav main" minmax(0,1fr)/200px minmax(0,1fr)}
+header{grid-area:top;display:flex;align-items:center;gap:16px;height:56px;padding:0 20px;border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:17px;letter-spacing:-.02em;margin-right:auto;display:flex;align-items:center;gap:8px}
+.logo i{width:18px;height:18px;border-radius:5px;background:var(--ink)}
+.hstat{display:flex;gap:6px;align-items:baseline;font-size:14px}
+.hstat span{color:var(--mute)}
+.wallet{border:1px solid var(--line);border-radius:8px;height:34px;padding:0 12px;font-weight:500;font-size:14px}
+nav{grid-area:nav;border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:8px;color:var(--mute);font-weight:500;text-align:left}
+nav button svg{width:18px;height:18px;flex:none}
+nav button:hover{background:var(--soft)}
+nav button[aria-current=page]{background:var(--soft);color:var(--ink)}
+main{grid-area:main;overflow-y:auto}
+.view{display:none}.view.on{display:block}
+.trade{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;border-block:1px solid var(--line);scroll-margin-top:0}
+.tape{overflow:hidden;border-bottom:1px solid var(--line);white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.tape-in{display:inline-flex;gap:32px;padding:11px 0;animation:tape 60s linear infinite}
+.tape-in span{font:500 13px "Geist Mono",monospace;color:var(--mute)}
+.tape-in b{color:var(--ink);font-weight:500;margin-right:8px}
+@keyframes tape{to{transform:translateX(-50%)}}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr);gap:48px;align-items:center;padding:56px 40px 72px;max-width:1280px;margin:0 auto}
+.hero h1{font:800 clamp(46px,6.4vw,100px)/.9 Archivo,sans-serif;letter-spacing:-.045em;margin:0 0 26px}
+.hero h1 .w{display:inline-block;animation:wIn 1.1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*110ms)}
+@keyframes wIn{from{opacity:0;transform:translateY(.3em);font-variation-settings:"wdth" 62;font-weight:200}to{opacity:1;transform:none;font-variation-settings:"wdth" 100;font-weight:800}}
+.rot{display:grid;height:.98em;overflow:hidden}
+.rot span{grid-area:1/1;opacity:0;animation:rot 9s cubic-bezier(.2,.8,.2,1) infinite}
+.rot span:nth-child(2){animation-delay:3s}.rot span:nth-child(3){animation-delay:6s}
+@keyframes rot{0%{opacity:0;transform:translateY(.5em);font-variation-settings:"wdth" 62;font-weight:300}6%,30%{opacity:1;transform:none;font-variation-settings:"wdth" 108;font-weight:800}36%,100%{opacity:0;transform:translateY(-.5em);font-variation-settings:"wdth" 62;font-weight:300}}
+.hero p{font-size:18px;color:var(--mute);max-width:31em;margin:0 0 30px;animation:fade .8s .5s both}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+.ctas{display:flex;gap:10px;flex-wrap:wrap;animation:fade .8s .65s both}
+.cta{white-space:nowrap;height:52px;padding:0 24px;border-radius:12px;font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:10px;transition:transform .15s}
+.cta:hover{transform:translateY(-1px)}
+.cta.f{background:var(--ink);color:var(--bg)}.cta.o{border:1px solid var(--line)}
+.cta.f span{transition:transform .2s}.cta.f:hover span{transform:translateX(3px)}
+.meta{display:grid;grid-template-columns:repeat(3,max-content);gap:36px;margin-top:44px;animation:fade .8s .8s both}
+.meta b{display:block;font:800 30px/1 Archivo,sans-serif;letter-spacing:-.03em}
+.meta small{color:var(--mute);font-size:13px}
+.player{display:grid;justify-items:center;gap:16px}
+.phone{position:relative;width:min(300px,80vw);aspect-ratio:9/18.4;border-radius:46px;background:#0b0b0c;padding:9px;box-shadow:0 40px 80px -40px rgba(0,0,0,.5),inset 0 0 0 1.5px #2a2a2e}
+.screen{position:relative;height:100%;border-radius:38px;overflow:hidden;background:var(--bg)}
+.sbar{display:flex;justify-content:space-between;align-items:center;padding:14px 26px 0;font:600 13px Geist,sans-serif}
+.notch{position:absolute;top:10px;left:50%;translate:-50% 0;width:86px;height:24px;border-radius:14px;background:#0b0b0c}
+.sc{position:absolute;inset:48px 14px 18px;opacity:0;display:flex;flex-direction:column;gap:10px}
+.vtabs{display:flex;gap:14px;font-size:13px;color:var(--mute)}.vtabs b{color:var(--ink);font-weight:600}
+.vst{position:relative;flex:1;min-height:0}
+.vst .tk{transition:none;transform-origin:50% 90%;border-radius:18px}
+.vst .nmrow h2{font-size:24px}.vst .nmrow span{font-size:15px}.vst .pxrow b{font-size:16px}
+.vst .cov{padding:40px 12px 12px;gap:6px}.vst .stamp{font-size:28px;top:30px;border-width:3px}.vst .stamp.s{bottom:130px}
+.vst .tags2 span:nth-child(n+3){display:none}.vst .feed{bottom:118px;left:10px}.vst .fb{animation:fUp 3.6s ease-out infinite}
+.vst .fb:nth-child(2){animation-delay:1.2s}.vst .fb:nth-child(3){animation-delay:2.4s}
+.vacts{display:flex;justify-content:center;align-items:center;gap:12px}
+.vb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line),0 6px 14px -8px rgba(0,0,0,.35);background:var(--bg)}
+.vb.sm{width:34px;height:34px}.vb svg{width:20px;height:20px}.vb.sm svg{width:15px;height:15px}
+.finger{position:absolute;left:50%;top:230px;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:color-mix(in srgb,var(--ink) 16%,transparent);border:2px solid color-mix(in srgb,var(--ink) 45%,transparent);opacity:0;z-index:5;pointer-events:none}
+.vt{position:absolute;left:14px;right:14px;bottom:72px;background:var(--ink);color:var(--bg);font-size:12px;padding:9px 12px;border-radius:10px;opacity:0;z-index:6}
+.vlabel{font-size:12px;color:var(--mute)}
+.vh{display:flex;align-items:center;gap:10px}.vh .ico{width:32px;height:32px;font-size:12px}.vh b{font-weight:600}
+.vbig{font:800 46px/1 Archivo,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.vsvg{width:100%;flex:1;min-height:0;display:block}
+.hero .vstat{font-size:13px;margin:0;animation:none;max-width:none}
+.vsvg text{font:500 12px "Geist Mono",monospace}
+.vstat{margin:0;font-size:13px;color:var(--mute)}
+.chips{display:flex;gap:8px;width:min(300px,80vw)}
+.chip{flex:1;text-align:left;font-size:12px;color:var(--mute);padding:0}
+.chip i{display:block;height:3px;background:var(--line);border-radius:2px;margin-bottom:7px;overflow:hidden}
+.chip i b{display:block;height:100%;width:0;background:var(--ink)}
+.chip.on{color:var(--ink)}
+.lw{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:56px;max-width:1160px;margin:0 auto;padding:44px 40px 64px}
+.lh{font-size:clamp(40px,5.4vw,76px)!important;line-height:.92!important;letter-spacing:-.045em!important;animation:wIn 1s cubic-bezier(.2,.8,.2,1) both}
+.fs{border:0;border-top:1px solid var(--line);margin:0;padding:24px 0 6px;display:grid;gap:14px}
+.fs h4{margin:0 0 2px;display:flex;align-items:baseline;gap:12px;font:700 22px/1 Archivo,sans-serif;letter-spacing:-.02em}
+.fs h4 span{font:500 13px "Geist Mono",monospace;color:var(--mute)}
+.fs h4 em{font:400 13px Geist,sans-serif;color:var(--mute);font-style:normal}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.prev{position:sticky;top:24px;align-self:start;display:grid;gap:10px}
+.prevbox .tk{cursor:default}
+.prev .desc{margin:0;color:var(--mute);font-size:14px}
+.prev .links{display:flex;gap:6px;flex-wrap:wrap}.prev .links span{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--mute)}
+.tl{list-style:none;margin:0;padding:0;display:grid}
+.tl li{position:relative;padding:0 0 18px 26px;display:grid}
+.tl li::before{content:"";position:absolute;left:4px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.tl li::after{content:"";position:absolute;left:8px;top:18px;bottom:2px;width:1px;background:var(--line)}
+.tl li:last-child::after{display:none}
+.tl b{font-weight:600}.tl span{color:var(--mute);font-size:14px}
+.go{height:54px;font-size:16px;transition:transform .15s}.go:hover{transform:translateY(-1px)}
+.ov{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 75%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ov.on{display:grid}
+.ovb{width:min(380px,90vw);background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:28px}
+.ovh{margin:0 0 18px;font:800 32px/1 Archivo,sans-serif;letter-spacing:-.03em}
+#ovl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#ovl li{display:flex;align-items:center;gap:12px;color:var(--mute);transition:color .2s}
+#ovl li i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
+#ovl li.run{color:var(--ink)}#ovl li.run i{border-color:var(--ink);border-top-color:transparent;animation:spin .7s linear infinite}
+#ovl li.ok{color:var(--ink)}#ovl li.ok i{border-color:var(--up);background:var(--up)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.logo img{border-radius:6px}
+.mode{display:flex;border:1px solid var(--line);border-radius:9px;padding:2px;margin-right:auto}
+.mode button{height:28px;padding:0 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mute)}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.logo{margin-right:12px!important}
+.wl{display:grid;gap:8px}
+.wl button{display:flex;align-items:center;gap:12px;height:52px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-weight:600;font-size:16px;text-align:left}
+.wl button:hover{background:var(--soft)}
+.wl img{width:28px;height:28px;border-radius:7px}
+.wmb a{color:var(--ink)}
+.pbar{display:none;background:#f5a524;color:#1a1000;font-size:13px;font-weight:600;padding:6px 12px;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.pbar button{background:#1a1000;color:#fff;border-radius:99px;height:26px;padding:0 10px;font-size:12px}
+body.practice .pbar{display:flex}
+#ovErr{display:block;padding-top:6px}
+.band{padding:64px 40px;max-width:1240px;margin:0 auto}
+.shd{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.shd h3{font:800 clamp(32px,4.4vw,60px)/.95 Archivo,sans-serif;letter-spacing:-.04em;margin:0 0 10px;font-variation-settings:"wdth" 88}
+.shd p{margin:0;color:var(--mute)}
+.bub{position:relative;height:480px;border:1px solid var(--line);border-radius:16px;overflow:hidden;touch-action:pan-y}
+.bub svg{position:absolute;inset:0;width:100%;height:100%}
+.bub text{font:500 13px Geist,sans-serif;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.bub text.m{font-family:"Geist Mono",monospace;fill:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.step{border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.step svg{width:100%;height:auto;aspect-ratio:240/150;background:var(--soft);border-radius:12px;overflow:visible}
+.step small{color:var(--mute);font:500 13px "Geist Mono",monospace}
+.step h4{margin:0;font:700 20px/1.1 Archivo,sans-serif;letter-spacing:-.02em}
+.step p{margin:0;color:var(--mute);font-size:15px}
+.hw1f,.hw1b,.hw1p,.hw1h,.hw1x,.hw1u,.hw3s{transform-box:fill-box;transform-origin:center}
+.hw1f{transform-origin:50% 100%;animation:hw1f 6s ease-in-out infinite}.hw1b{animation:hw1b 6s infinite}.hw1p{animation:hw1p 6s infinite}.hw1h{animation:hw1h 6s infinite}.hw1x{animation:hw1x 6s infinite}.hw1u{animation:hw1u 6s infinite}
+@keyframes hw1f{0%,12%{transform:none;opacity:1}30%{transform:translate(74px,-6px) rotate(16deg);opacity:0}31%{transform:scale(.88);opacity:0}42%,58%{transform:none;opacity:1}76%{transform:translate(-74px,-6px) rotate(-16deg);opacity:0}77%{transform:scale(.88);opacity:0}90%,100%{transform:none;opacity:1}}
+@keyframes hw1b{0%,12%{opacity:0}21%,29%{opacity:1}31%,100%{opacity:0}}
+@keyframes hw1p{0%,58%{opacity:0}67%,75%{opacity:1}77%,100%{opacity:0}}
+@keyframes hw1h{0%,19%,33%,100%{transform:none}26%{transform:scale(1.3)}}
+@keyframes hw1x{0%,65%,79%,100%{transform:none}72%{transform:scale(1.3)}}
+@keyframes hw1u{0%,40%{opacity:0;transform:translateY(8px)}46%{opacity:1;transform:none}58%{opacity:1;transform:translateY(-18px)}64%,100%{opacity:0;transform:translateY(-26px)}}
+.hw3s{animation:hw3s 6s infinite}@keyframes hw3s{0%,60%{transform:translateY(-7px)}66%,100%{transform:none}}
+.vs td:first-child{color:var(--mute);width:28%}
+.vs td{padding:14px 8px;vertical-align:top}
+.vs th{padding:8px}
+.end{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:24px;margin-top:8px;color:var(--mute);font-size:13px}
+.col{padding:20px}
+.col+.col{border-left:1px solid var(--line)}
+h1{font:800 clamp(30px,3.6vw,44px)/1 Archivo,sans-serif;letter-spacing:-.035em;margin:0 0 8px}
+h2{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 10px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-bottom:16px}
+.tabs button{flex:none;height:32px;padding:0 12px;border-radius:8px;color:var(--mute);font-weight:500;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+.center{max-width:520px;margin:0 auto}
+.stack{position:relative;height:540px;touch-action:none;user-select:none}
+.tk{position:absolute;inset:0;background:#0f0f12;color:#fff;border-radius:22px;overflow:hidden;transition:transform .25s ease,opacity .25s;box-shadow:0 22px 44px -26px rgba(0,0,0,.65)}
+.tk.n1{transform:translateY(10px) scale(.96);opacity:.6;z-index:1}.tk.top{z-index:2;cursor:grab}
+.tk.n1 .feed,.tk.n1 .stamp{display:none}
+.bars{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;z-index:4}
+.bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.22)}.bars i.on{background:#fff}
+.pg{position:absolute;inset:0}
+.pg>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pg text{font:500 13px "Geist Mono",monospace}
+.cov{position:absolute;left:0;right:0;bottom:0;padding:64px 18px 18px;background:linear-gradient(rgba(15,15,18,0),#0f0f12 46%);display:grid;gap:8px;z-index:3;pointer-events:none}
+.nmrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.nmrow h2{margin:0;font:800 34px/1 Archivo,sans-serif;letter-spacing:-.03em;color:#fff}
+.nmrow span{color:rgba(255,255,255,.62);font-size:20px;font-weight:500}
+.pxrow{display:flex;align-items:baseline;gap:10px}
+.pxrow b{font:500 22px "Geist Mono",monospace;letter-spacing:-.02em}
+.pxrow .up{color:#2fd68a}.pxrow .dn{color:#ff6369}
+.tags2{display:flex;gap:6px;flex-wrap:wrap}
+.tags2 span{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.12);white-space:nowrap}
+.tags2 .lv{background:#2fd68a;color:#04140c;font-weight:600}
+.stamp{position:absolute;top:46px;z-index:5;padding:0 12px;border:4px solid;border-radius:10px;font:800 42px/1.15 Archivo,sans-serif;letter-spacing:.04em;opacity:0;pointer-events:none}
+.stamp.b{left:22px;color:#2fd68a;transform:rotate(-14deg)}
+.stamp.p{right:22px;color:#ff5e6a;transform:rotate(14deg)}
+.stamp.s{left:50%;top:auto;bottom:190px;color:#5aa9ff;transform:translateX(-50%) rotate(-6deg)}
+.feed{position:absolute;left:14px;bottom:176px;width:75%;height:160px;pointer-events:none;z-index:3}
+.fb{position:absolute;left:0;bottom:0;display:flex;align-items:center;gap:7px;padding:3px 11px 3px 3px;border-radius:99px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:13px;white-space:nowrap;animation:fUp 3.8s ease-out forwards}
+.fb img{width:22px;height:22px;border-radius:50%}
+.fb em{font:500 13px "Geist Mono",monospace;font-style:normal}
+.fb.b em{color:#2fd68a}.fb.s em{color:#ff6369}
+@keyframes fUp{0%{opacity:0;transform:translateY(18px) scale(.9)}12%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0;transform:translateY(-120px)}}
+.about{position:absolute;inset:44px 18px 190px;display:grid;align-content:start;gap:14px}
+.about p{margin:0;color:rgba(255,255,255,.82);font-size:15px}
+.agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.agrid div{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px}
+.agrid small{display:block;color:rgba(255,255,255,.55);font-size:13px}
+.agrid b{font:500 15px "Geist Mono",monospace;white-space:nowrap}
+.cbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.cbar i{display:block;height:100%;background:#2fd68a;border-radius:3px}
+.pgt{position:absolute;top:26px;left:18px;font-size:13px;color:rgba(255,255,255,.6);z-index:2}
+.tact{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:18px}
+.rb{border-radius:50%;display:grid;place-items:center;background:var(--bg);box-shadow:0 8px 20px -10px rgba(0,0,0,.4),inset 0 0 0 1px var(--line);transition:transform .15s}
+.rb:hover{transform:scale(1.08)}.rb:active{transform:scale(.92)}
+.rb.lg{width:66px;height:66px}.rb.sm2{width:48px;height:48px}
+.rb svg{width:28px;height:28px}.rb.sm2 svg{width:21px;height:21px}
+.rb.pass{color:#ff4f5e}.rb.buy{color:#12b874}.rb.save{color:#3a8dff}.rb.undo{color:#f5a524}
+.rb:disabled{opacity:.35;transform:none;cursor:default}
+.thint{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}
+.prevbox{position:relative;height:460px}
+.th{display:flex;align-items:center;gap:12px}
+.ico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none;overflow:hidden;background:var(--soft)}
+.ico img{width:100%;height:100%;object-fit:cover}
+.th b{display:block;font-size:17px;font-weight:600}
+.th small{color:var(--mute);font-size:13px}
+.th .badge{margin-left:auto;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.px{display:flex;align-items:baseline;gap:10px}
+.px b{font:500 34px/1 "Geist Mono",monospace;letter-spacing:-.03em}
+.chart{flex:1;min-height:90px}.chart svg{width:100%;height:100%;display:block}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.kv small{display:block;color:var(--mute);font-size:12px}
+.kv b{font-weight:500}
+.cv{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.cv .bar{flex:1;height:4px;background:var(--soft);border-radius:2px;overflow:hidden}
+.cv .bar i{display:block;height:100%;background:var(--ink)}
+.empty{position:absolute;inset:0;border:1px dashed var(--line);border-radius:14px;display:grid;place-content:center;text-align:center;gap:6px;padding:24px}
+.empty b{font-size:17px;font-weight:600}
+.empty p{margin:0;color:var(--mute)}
+.acts{display:grid;grid-template-columns:1fr 44px 1fr;gap:8px;margin-top:14px}
+.btn{height:46px;border-radius:10px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn.o{border:1px solid var(--line)}.btn.f{background:var(--ink);color:var(--bg)}
+.btn kbd{font:12px "Geist Mono",monospace;opacity:.5}
+.sizes{display:flex;gap:4px;margin-top:8px}
+.sizes button{flex:1;height:32px;border-radius:8px;font-size:13px;color:var(--mute);border:1px solid transparent}
+.sizes button[aria-pressed=true]{border-color:var(--line);color:var(--ink)}
+.pace{margin-top:18px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between}
+.track{height:3px;background:var(--soft);border-radius:2px;margin-top:6px;overflow:hidden}.track i{display:block;height:100%;background:var(--ink)}
+.li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.li .ico{width:32px;height:32px;font-size:12px}
+.li b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li small{color:var(--mute);font-size:12px;display:block}
+.li .r{text-align:right}
+.li small.num{white-space:normal}
+.sm{height:28px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;font-weight:500;margin-top:2px}
+.sm:disabled{opacity:.4;cursor:default}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.sum div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.sum small{display:block;color:var(--mute);font-size:12px}
+.sum b{font:500 18px "Geist Mono",monospace}
+.page{max-width:760px;padding:28px 24px}
+.page>p{color:var(--mute);margin:0 0 20px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:3px;margin-bottom:12px}
+.seg button{height:30px;padding:0 14px;border-radius:6px;color:var(--mute);font-weight:500;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+.note{color:var(--mute);font-size:14px;padding:16px 0}
+form{display:grid;gap:14px;max-width:560px}
+label{display:grid;gap:6px;font-size:13px;font-weight:500;color:var(--mute)}
+input[type=text],input[type=number],textarea{color:var(--ink);font-weight:400;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:10px 12px;font-size:16px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.file{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--ink);cursor:pointer}
+.fig{position:relative;height:140px;border:1px solid var(--line);border-radius:10px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.figl{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);margin-top:6px}
+.go{height:46px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500;font-size:12px}
+.n{text-align:right}
+.scroll{overflow-x:auto}
+.set{display:grid;grid-template-columns:minmax(0,1fr) 180px 70px;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.set label{color:var(--ink);font-size:15px}
+.set small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.set output{text-align:right;font:500 14px "Geist Mono",monospace}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:9px;font-size:14px;max-width:min(90vw,380px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+.foot{font-size:12px;color:var(--mute);margin-top:10px}
+@media(max-width:1180px){.trade{grid-template-columns:minmax(0,1fr) 300px}.queue{display:none}}
+@media(max-width:900px){
+.mode button{padding:0 8px}
+.shell{grid-template:"top" auto "main" minmax(0,1fr) "nav" auto/minmax(0,1fr)}
+header{height:52px;padding:0 12px;gap:8px}.hide-m{display:none}.hstat span{display:none}.wallet{height:32px;padding:0 10px;font-size:13px}.logo{font-size:15px;margin-right:6px!important}
+nav{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;flex-direction:column;justify-content:center;height:52px;gap:3px;font-size:11px;padding:0}
+nav button[aria-current=page]{background:none}
+.trade{display:block}.side{display:none}.col{padding:16px}
+.stack{height:min(560px,64svh);min-height:440px}
+.page{padding:20px 16px}
+.set{grid-template-columns:minmax(0,1fr) 64px}.set input{grid-column:1/-1;grid-row:2}
+.toast{right:50%;translate:50% 0;bottom:76px}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding:28px 16px;gap:28px}.hero p{font-size:16px;margin-bottom:20px}.meta{gap:20px;margin-top:24px}.hero h1{font-size:clamp(44px,13vw,64px)}.hero p{font-size:16px}.band{padding:40px 16px}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.bub{height:400px}}
+@media(max-width:900px){.lw{grid-template-columns:minmax(0,1fr);padding:24px 16px 48px;gap:32px}.prev{position:static}.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.meta{grid-template-columns:repeat(3,minmax(0,1fr))}.meta b{font-size:18px}.ctas .cta{flex:1;justify-content:center;padding:0 14px}}
+@media(prefers-reduced-motion:reduce){.tape-in,.hero h1 .w,.rot span,.hero p,.ctas,.meta,.anim,.anim *{animation:none!important}.rot span:first-child{opacity:1}}
+@media(max-width:380px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.px b{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.tk{transition:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div class="logo"><img src="/logo.svg" alt="" width="22" height="22">rizz</div>
+  <div class="mode" role="group" aria-label="Mode"><button data-mode="live">Live</button><button data-mode="practice">Practice</button></div>
+  <div class="hstat"><span>Balance</span><b class="num" id="hBal">10.00</b><span>SOL</span></div>
+  <div class="hstat hide-m"><span>Open</span><b class="num" id="hOpen">0</b></div>
+  <div class="hstat hide-m"><span>Streak</span><b class="num" id="hStreak">0</b></div>
+  <button class="wallet" id="wallet">Connect wallet</button>
+</header>
+<nav id="nav"></nav>
+<main>
+<div class="pbar">Practice mode: simulated coins and SOL. <button data-mode="live">Switch to Live</button></div>
+  <section class="view on" id="v-trade">
+  <div class="tape"><div class="tape-in" id="tape"></div></div>
+  <div class="hero">
+    <div>
+      <h1><span class="w" style="--i:0">Trade</span><span class="rot" aria-label="memecoins"><span>memecoins</span><span>launches</span><span>new coins</span></span><span class="w" style="--i:2">one card</span> <span class="w" style="--i:3">at a time</span></h1>
+      <p>Swipe through new Raydium launches. Every buy comes with its take-profit and stop-loss already set, and the deck ends when your daily limit does.</p>
+      <div class="ctas"><button class="cta f" id="ctaStart">Start swiping <span aria-hidden="true">→</span></button><button class="cta o" data-go="launch">Launch a coin</button></div>
+      <div class="meta"><div><b>30</b><small>Cards a day</small></div><div><b>0.5%</b><small>To creators, every trade</small></div><div><b>85 SOL</b><small>Then a Raydium pool</small></div></div>
+    </div>
+    <div class="player" id="player">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div><div class="sbar"><span>9:41</span><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><rect x=".5" y=".5" width="20" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.5" fill="currentColor"/><rect x="21.5" y="4" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".5"/></svg></div>
+        <div class="sc" id="scD"><div class="vtabs"><b>For you</b><span>New</span><span>Running</span><span>Dips</span></div><div class="vst" id="vst"></div>
+          <div class="vacts"><span class="vb sm" style="color:#f5a524"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5 4 9l4 4"/></svg></span><span class="vb" id="vPass" style="color:#ff4f5e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span><span class="vb sm" style="color:#3a8dff"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></span><span class="vb" id="vBuy" style="color:#12b874"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg></span></div></div>
+        <div class="sc" id="scP"><span class="vlabel">Open position</span><div class="vh"><span class="ico" style="background:hsl(28 40% 92%);color:hsl(28 45% 30%)">GR</span><b>Gravel Cat</b></div><div class="vbig" id="pPnl">+0.0%</div>
+          <svg class="vsvg" viewBox="0 0 260 210" aria-hidden="true"><line x1="10" x2="250" y1="36" y2="36" stroke="var(--up)" stroke-dasharray="4 4"/><text x="250" y="28" text-anchor="end" fill="var(--up)">TP +60%</text><line x1="10" x2="250" y1="172" y2="172" stroke="var(--dn)" stroke-dasharray="4 4"/><text x="250" y="190" text-anchor="end" fill="var(--dn)">SL −25%</text><line x1="10" x2="250" y1="148" y2="148" stroke="var(--line)"/><text x="250" y="164" text-anchor="end" fill="var(--mute)">Entry</text><polyline id="pLine" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle id="pBurst" r="0" fill="none" stroke="var(--up)" stroke-width="2"/><circle id="pDot" r="5" fill="var(--ink)"/></svg>
+          <p class="vstat" id="pStat">Holding</p></div>
+        <div class="sc" id="scL"><span class="vlabel">Your launch</span><div class="vh"><span class="ico" style="background:hsl(210 40% 92%);color:hsl(210 45% 30%)">HU</span><b>Quiet Hours</b></div><div class="vbig" id="lPct">0.0</div><span class="vlabel" style="margin-top:-6px">of 85 SOL raised on the curve</span>
+          <svg class="vsvg" viewBox="0 0 260 210" aria-hidden="true"><path d="M18 190Q160 186 226 52" fill="none" stroke="var(--line)" stroke-width="3"/><path id="lc" d="M18 190Q160 186 226 52" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle id="lDot" r="6" fill="var(--up)"/><g id="lPool" transform="translate(226 52) scale(0)"><circle r="24" fill="var(--soft)" stroke="var(--ink)" stroke-width="2"/><circle r="9" fill="var(--ink)"/></g><text id="lPoolT" x="226" y="96" text-anchor="middle" fill="var(--ink)" opacity="0">Raydium pool</text></svg>
+          <p class="vstat" id="lStat">Bonding curve filling</p></div>
+        <div class="finger" id="fing"></div><div class="vt" id="vt">Bought 0.25 SOL of GRVL · TP +60% · SL −25%</div>
+      </div></div>
+      <div class="chips" id="chips"><button class="chip" data-sc="0"><i><b></b></i>Swipe</button><button class="chip" data-sc="1"><i><b></b></i>Exits run</button><button class="chip" data-sc="2"><i><b></b></i>Launch</button></div>
+    </div>
+  </div>
+  <div class="trade" id="deck">
+    <div class="col queue side"><h2>Up next</h2><div id="queue"></div></div>
+    <div class="col"><div class="center">
+      <div class="tabs" id="tabs"></div>
+      <div class="stack" id="stack"></div>
+      <div class="tact">
+        <button class="rb sm2 undo" id="bUndo" aria-label="Undo last pass" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5 4 9l4 4"/></svg></button>
+        <button class="rb lg pass" id="bPass" aria-label="Pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <button class="rb sm2 save" id="bSetup" aria-label="Save to watchlist"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
+        <button class="rb lg buy" id="bBuy" aria-label="Buy"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg></button>
+      </div>
+      <div class="thint"><span>← pass</span><span>↑ save</span><span>→ buy <b class="num" id="bSize">0.25</b> SOL</span><span>tap card sides for chart, holders, about</span></div>
+      <div class="sizes" id="sizes"></div>
+      <div class="pace"><span id="paceTxt"></span><span id="paceR"></span></div>
+      <div class="track"><i id="paceBar"></i></div>
+    </div></div>
+    <div class="col side"><h2>Today</h2><div class="sum" id="sum"></div><h2>Open positions</h2><div id="mini"></div></div>
+  </div>
+  <div class="band">
+    <div class="shd"><div><h3>Live bubbles</h3><p>Every coin on the board, sized by its market cap. Tap one to put it on top of your deck.</p></div>
+      <div class="seg" id="bseg" style="margin:0"><button data-bm="mc" aria-pressed="true">Market cap</button><button data-bm="ch" aria-pressed="false">Biggest movers</button></div></div>
+    <div class="bub" id="bub"><svg id="bubSvg" aria-label="Coin bubbles"></svg></div>
+  </div>
+  <div class="band">
+    <div class="shd"><div><h3>How it works</h3><p>Four rules that replace an endless feed.</p></div></div>
+    <div class="steps" id="steps"></div>
+  </div>
+  <div class="band">
+    <div class="shd"><div><h3>Not pulse trading</h3><p>Same coins, different habits.</p></div></div>
+    <div class="scroll"><table class="vs"><thead><tr><th></th><th>Pulse feeds</th><th>Rizz</th></tr></thead><tbody>
+      <tr><td>What you see</td><td>An endless scrolling list</td><td>One coin at a time</td></tr>
+      <tr><td>Exits</td><td>Manual, decided under pressure</td><td>Set before you buy</td></tr>
+      <tr><td>Open trades</td><td>As many as you can click</td><td>Capped, 3 by default</td></tr>
+      <tr><td>Session</td><td>Never ends</td><td>A daily deck, with pauses</td></tr>
+    </tbody></table></div>
+    <div class="end"><span>Rizz runs on Raydium LaunchLab. Memecoins are extremely risky; only trade what you can lose. Not financial advice. <a href="#admin" style="color:inherit">Platform</a></span><button class="sm" id="ctaStart2">Start swiping</button></div>
+  </div>
+  </section>
+  <section class="view" id="v-positions"><div class="page">
+    <h1>Positions</h1><p>Each trade has its own take-profit and stop-loss.</p>
+    <div class="seg" id="pseg"><button data-k="open" aria-pressed="true">Open</button><button data-k="watch" aria-pressed="false">Watchlist</button><button data-k="recent" aria-pressed="false">History</button></div>
+    <div id="plist"></div>
+  </div></section>
+  <section class="view" id="v-launch"><div class="lw">
+    <div>
+      <h1 class="lh">Launch a coin</h1><p class="mute" style="margin:0 0 8px;max-width:34em">Starts on a Raydium LaunchLab bonding curve. When the curve fills, liquidity moves to a Raydium pool.</p>
+      <form id="lform">
+        <fieldset class="fs"><h4><span>01</span>Basics</h4>
+          <div class="two"><label>Name<input type="text" id="lName" maxlength="24" value="Quiet Hours" required></label><label>Ticker<input type="text" id="lTick" maxlength="8" value="HUSH" required></label></div>
+          <label>Description<textarea id="lDesc" maxlength="160">For people who trade three times a day, not three hundred.</textarea></label>
+          <label class="file"><span class="ico" id="lPv">+</span><span>Upload image<small class="mute" style="display:block;font-weight:400">Square, PNG or JPG</small></span><input type="file" id="lImg" accept="image/*" hidden></label></fieldset>
+        <fieldset class="fs"><h4><span>02</span>Links <em>optional</em></h4>
+          <div class="three"><label>X<input type="text" id="lX" placeholder="@handle"></label><label>Telegram<input type="text" id="lTg" placeholder="t.me/…"></label><label>Website<input type="text" id="lWeb" placeholder="https://"></label></div></fieldset>
+        <fieldset class="fs"><h4><span>03</span>Curve</h4>
+          <div class="two"><label>Your first buy (SOL)<input type="number" id="lBuy" min="0" max="10" step="0.1" value="0.5"></label><label>Migrates at (SOL raised)<input type="number" id="lTarget" value="85" readonly title="Raydium LaunchLab default"></label></div>
+          <div><div class="fig"><svg id="curveSvg" aria-label="Bonding curve"></svg></div><div class="figl"><span>Price rises as SOL comes in</span><span id="curveTxt"></span></div></div></fieldset>
+        <button class="go" type="submit">Launch <span id="goTick">HUSH</span></button>
+        <p class="foot">Practice mode. Nothing is sent on-chain.</p>
+      </form>
+    </div>
+    <aside class="prev">
+      <span class="vlabel">How it appears in the deck</span>
+      <div id="lprev" class="prevbox"></div>
+      <span class="vlabel" style="margin-top:8px">After launch</span>
+      <ol class="tl"><li><b>Live on the curve</b><span>Appears at the top of For you and New</span></li><li><b>Curve fills</b><span id="tlFill">At 85 SOL raised</span></li><li><b>Raydium pool</b><span>Liquidity migrates automatically</span></li></ol>
+    </aside>
+  </div></section>
+  <section class="view" id="v-results"><div class="page">
+    <h1>Results</h1><p>Your closed trades.</p>
+    <div class="sum" id="kpis" style="grid-template-columns:repeat(auto-fit,minmax(8em,1fr))"></div>
+    <h2>Leaderboard</h2>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Trader</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Net SOL</th></tr></thead><tbody id="board"></tbody></table></div>
+    <p class="foot">Leaderboard rows are sample accounts.</p>
+  </div></section>
+  <section class="view" id="v-settings"><div class="page">
+    <h1>Limits</h1><p>Rules that stop you rotating from coin to coin.</p>
+    <div id="sets"></div>
+    <h2 style="margin-top:28px">Creator fees</h2><div id="fees"></div>
+    <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button class="sm" id="newDay">New day</button><button class="sm" id="resetBal">Reset balance</button></div>
+  </div></section>
+  <section class="view" id="v-admin"><div class="page">
+    <h1>Platform</h1><p>Rizz runs as its own platform on Raydium LaunchLab. Fees from every curve trade collect here.</p>
+    <div id="adminBody"></div>
+  </div></section>
+</main>
+</div>
+<div class="ov" id="ov" role="dialog" aria-label="Launching"><div class="ovb"><h3 class="ovh" id="ovh">Launching</h3><ol id="ovl"></ol></div></div>
+<div class="ov" id="wm" role="dialog" aria-label="Wallet"><div class="ovb wmb"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

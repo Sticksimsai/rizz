@@ -1,0 +1,223 @@
+// Rizz server: serves the app, hosts token metadata, keeps a live view of every
+// coin on the Rizz LaunchLab platform, and proxies RPC so the key stays private.
+import express from 'express'
+import crypto from 'node:crypto'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { initDb, saveMeta, getMeta, saveCoin, listCoins } from './db.js'
+import {
+  RPC_URL, PLATFORM_ID, ADMIN, PROGRAM, getPlatform, getCpmmConfigs, getSolUsd, readPools,
+  apiMintList, apiTrades, apiKline, rpcTrades, topHolders, verifyPool,
+} from './chain.js'
+
+const PORT = process.env.PORT || 3000
+const BASE = (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`).replace(/\/$/, '')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const app = express()
+app.disable('x-powered-by')
+app.use(express.json({ limit: '3mb' }))
+
+// ---------- tiny rate limiter
+const hits = new Map()
+const limit = (key, max, ms) => {
+  const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < ms)
+  h.push(now); hits.set(key, h)
+  return h.length > max
+}
+const ip = req => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
+
+// ---------- live state
+const state = { coins: new Map(), updated: 0, solUsd: 150 }
+const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
+
+async function refreshList() {
+  const [apiRows, local] = await Promise.all([apiMintList(), listCoins()])
+  for (const r of apiRows) {
+    const c = state.coins.get(r.mint) || {}
+    state.coins.set(r.mint, {
+      ...c, mint: r.mint, poolId: r.poolId, name: r.name, symbol: r.symbol, description: r.description,
+      image: r.imgUrl, twitter: r.twitter, telegram: r.telegram, website: r.website, creator: r.creator,
+      createdAt: r.createAt, apiMc: r.marketCap, volumeUsd: r.volumeU,
+    })
+  }
+  for (const l of local) {
+    if (state.coins.has(l.mint) && state.coins.get(l.mint).name) continue
+    const m = l.metaId ? await getMeta(l.metaId) : null
+    state.coins.set(l.mint, {
+      ...(state.coins.get(l.mint) || {}), mint: l.mint, poolId: l.poolId, name: l.name, symbol: l.symbol, creator: l.creator,
+      description: m?.description || '', image: m?.image ? `${BASE}/m/${l.metaId}.img` : '',
+      twitter: m?.twitter, telegram: m?.telegram, website: m?.website, createdAt: new Date(l.createdAt).getTime(),
+    })
+  }
+}
+
+async function refreshPools() {
+  const list = [...state.coins.values()]
+  if (!list.length) return
+  state.solUsd = await getSolUsd()
+  const pools = await readPools(list.map(c => c.poolId))
+  for (const c of list) {
+    const p = pools[c.poolId]
+    if (!p) continue
+    Object.assign(c, {
+      priceSol: p.priceSol, supply: p.supply, curve: p.finishing, raisedSol: p.raisedSol, targetSol: p.targetSol,
+      graduated: p.status > 0 || p.finishing >= 100, vaultA: p.vaultA, creator: c.creator || p.creator,
+      mcUsd: p.priceSol * p.supply * state.solUsd,
+    })
+  }
+  state.updated = Date.now()
+}
+
+async function refreshActivity(c) {
+  let trades = await apiTrades(c.poolId)
+  if (!trades || !trades.length) trades = await rpcTrades(c.poolId, c.mint).catch(() => [])
+  c.trades = trades.slice(-60)
+  let k = await apiKline(c.poolId)
+  if (!k || k.length < 2) k = trades.filter(t => t.tokens > 0).map(t => ({ t: t.t, c: t.sol / t.tokens }))
+  c.kline = k.slice(-80)
+  c.activityAt = Date.now()
+}
+
+async function refreshHolders(c) {
+  if (!c.supply) return
+  const top = await topHolders(c.mint, c.supply, c.vaultA ? [c.vaultA] : [])
+  c.holders = top.map(h => ({ ...h, dev: h.owner === c.creator }))
+  c.devPct = c.holders.find(h => h.dev)?.pct || 0
+  c.top10Pct = +c.holders.slice(0, 10).reduce((a, h) => a + h.pct, 0).toFixed(1)
+  c.holdersAt = Date.now()
+}
+
+let busy = false
+async function loop() {
+  if (busy) return
+  busy = true
+  try {
+    await refreshList()
+    await refreshPools()
+    // activity for the most recent 24 coins, oldest refresh first, a few per pass
+    const recent = [...state.coins.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 24)
+    const due = recent.sort((a, b) => (a.activityAt || 0) - (b.activityAt || 0)).slice(0, 4)
+    for (const c of due) await refreshActivity(c).catch(e => console.warn('activity', c.mint, e.message))
+    const dueH = recent.filter(c => Date.now() - (c.holdersAt || 0) > 90_000).slice(0, 2)
+    for (const c of dueH) await refreshHolders(c).catch(e => console.warn('holders', c.mint, e.message))
+  } catch (e) { console.warn('loop', e.message) }
+  busy = false
+}
+
+const pub = c => ({
+  mint: c.mint, poolId: c.poolId, name: c.name, symbol: c.symbol, description: c.description, image: c.image,
+  twitter: c.twitter, telegram: c.telegram, website: c.website, creator: c.creator, createdAt: c.createdAt,
+  priceSol: c.priceSol, mcUsd: c.mcUsd || c.apiMc || 0, curve: c.curve || 0, raisedSol: c.raisedSol, targetSol: c.targetSol,
+  graduated: !!c.graduated, supply: c.supply, trades: c.trades || [], kline: c.kline || [],
+  holders: c.holders || [], devPct: c.devPct ?? null, top10Pct: c.top10Pct ?? null, volumeUsd: c.volumeUsd || 0,
+})
+
+// ---------- API
+app.get('/api/config', async (req, res) => {
+  res.json({
+    platformId: PLATFORM_ID?.toBase58() || null, admin: ADMIN?.toBase58() || null, programId: PROGRAM.toBase58(),
+    network: 'mainnet', solUsd: state.solUsd, base: BASE,
+  })
+})
+
+app.get('/api/platform', async (req, res) => {
+  try { res.json(await getPlatform()) } catch (e) { res.status(502).json({ error: e.message }) }
+})
+
+app.get('/api/cpmm-configs', async (req, res) => {
+  try { res.json(await getCpmmConfigs()) } catch (e) { res.status(502).json({ error: e.message }) }
+})
+
+app.get('/api/coins', (req, res) => {
+  const list = [...state.coins.values()].filter(c => c.priceSol).map(pub)
+  res.json({ updated: state.updated, solUsd: state.solUsd, coins: list })
+})
+
+app.get('/api/coin/:mint', async (req, res) => {
+  const c = state.coins.get(req.params.mint)
+  if (!c) return res.status(404).json({ error: 'not found' })
+  if (Date.now() - (c.activityAt || 0) > 10_000) await refreshActivity(c).catch(() => {})
+  if (Date.now() - (c.holdersAt || 0) > 60_000) await refreshHolders(c).catch(() => {})
+  res.json(pub(c))
+})
+
+// Token metadata: the app uploads name, ticker, links and image before the launch transaction
+app.post('/api/metadata', async (req, res) => {
+  if (limit('meta:' + ip(req), 10, 3600_000)) return res.status(429).json({ error: 'Too many uploads, try again later' })
+  const b = req.body || {}
+  const name = String(b.name || '').trim().slice(0, 32), symbol = String(b.symbol || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)
+  if (!name || !symbol) return res.status(400).json({ error: 'Name and ticker are required' })
+  let image = null, mime = null
+  if (b.image) {
+    const m = /^data:(image\/(png|jpeg|gif|webp));base64,(.+)$/.exec(b.image)
+    if (!m) return res.status(400).json({ error: 'Image must be PNG, JPG, GIF or WEBP' })
+    image = Buffer.from(m[3], 'base64'); mime = m[1]
+    if (image.length > 2_000_000) return res.status(400).json({ error: 'Image must be under 2 MB' })
+  }
+  const clean = (v, n = 200) => String(v || '').trim().slice(0, n)
+  const id = crypto.randomBytes(9).toString('base64url')
+  await saveMeta({
+    id, name, symbol, description: clean(b.description, 500), twitter: clean(b.twitter), telegram: clean(b.telegram),
+    website: clean(b.website), image, mime, creator: B58.test(b.creator || '') ? b.creator : null,
+  })
+  res.json({ id, uri: `${BASE}/m/${id}.json` })
+})
+
+app.get('/m/:id.json', async (req, res) => {
+  const m = await getMeta(req.params.id)
+  if (!m) return res.status(404).end()
+  res.set('cache-control', 'public, max-age=31536000, immutable').json({
+    name: m.name, symbol: m.symbol, description: m.description || '',
+    image: m.image ? `${BASE}/m/${m.id}.img` : '',
+    extensions: { twitter: m.twitter || undefined, telegram: m.telegram || undefined, website: m.website || undefined },
+    createdOn: BASE,
+  })
+})
+
+app.get('/m/:id.img', async (req, res) => {
+  const m = await getMeta(req.params.id)
+  if (!m?.image) return res.status(404).end()
+  res.set('content-type', m.mime).set('cache-control', 'public, max-age=31536000, immutable').send(m.image)
+})
+
+// The app reports a confirmed launch; we only record it once the pool is on-chain under our platform
+app.post('/api/launched', async (req, res) => {
+  const { metaId, mint, poolId, signature, creator } = req.body || {}
+  if (![mint, poolId, creator].every(v => B58.test(v || ''))) return res.status(400).json({ error: 'bad input' })
+  let p = null
+  for (let i = 0; i < 6 && !p; i++) { p = await verifyPool(poolId, mint).catch(() => null); if (!p) await new Promise(r => setTimeout(r, 2000)) }
+  if (!p) return res.status(400).json({ error: 'Pool not found on the Rizz platform' })
+  const m = metaId ? await getMeta(metaId) : null
+  await saveCoin({ mint, poolId, metaId, creator: p.creator, name: m?.name, symbol: m?.symbol, signature })
+  await refreshList(); await refreshPools()
+  res.json({ ok: true })
+})
+
+// RPC proxy: only the read and send methods the app needs
+const RPC_ALLOW = new Set(['getLatestBlockhash', 'sendTransaction', 'getAccountInfo', 'getMultipleAccounts', 'getSignatureStatuses',
+  'getBalance', 'getTokenAccountsByOwner', 'getParsedTokenAccountsByOwner', 'getEpochInfo', 'getSlot', 'simulateTransaction',
+  'getMinimumBalanceForRentExemption', 'getFeeForMessage', 'getTokenAccountBalance', 'getRecentPrioritizationFees',
+  'getBlockHeight', 'isBlockhashValid', 'getGenesisHash', 'getVersion', 'getBlockTime'])
+app.post('/api/rpc', async (req, res) => {
+  if (limit('rpc:' + ip(req), 600, 60_000)) return res.status(429).json({ error: 'rate limited' })
+  const body = req.body
+  const calls = Array.isArray(body) ? body : [body]
+  if (!calls.length || calls.length > 50 || calls.some(c => !RPC_ALLOW.has(c?.method))) return res.status(400).json({ error: 'method not allowed' })
+  try {
+    const r = await fetch(RPC_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    res.status(r.status).type('application/json').send(await r.text())
+  } catch (e) { res.status(502).json({ error: e.message }) }
+})
+
+app.get('/healthz', (req, res) => res.json({ ok: true, coins: state.coins.size, updated: state.updated }))
+
+// ---------- app
+app.use(express.static(path.join(root, 'dist'), { index: 'index.html', maxAge: '1h' }))
+app.get(/^\/(?!api|m\/).*/, (req, res) => res.sendFile(path.join(root, 'dist', 'index.html')))
+
+await initDb()
+app.listen(PORT, () => {
+  console.log(`rizz on ${BASE} platform=${PLATFORM_ID?.toBase58() || 'not set (ADMIN_WALLET missing)'}`)
+  if (!process.env.RPC_URL) console.warn('RPC_URL not set: using the public mainnet RPC, which is slow and rate limited')
+})
+loop(); setInterval(loop, 8000)

@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: rizz
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ADMIN_WALLET
+        sync: false
+      - key: RPC_URL
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rizz-db
+          property: connectionString
+databases:
+  - name: rizz-db
+    plan: basic-256mb
