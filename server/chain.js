@@ -161,3 +161,38 @@ export async function verifyPool(poolId, mint) {
   if (PLATFORM_ID && p.platformId !== PLATFORM_ID.toBase58()) return null
   return p
 }
+
+// ---- on-chain discovery: every LaunchLab pool created under the Rizz platform, wherever it was launched from
+const META_PROGRAM = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s')
+export async function discoverPools() {
+  if (!PLATFORM_ID) return []
+  const offset = LaunchpadPool.offsetOf('platformId')
+  const accs = await connection.getProgramAccounts(PROGRAM, { filters: [{ memcmp: { offset, bytes: PLATFORM_ID.toBase58() } }] })
+  const out = []
+  for (const a of accs) {
+    if (a.account.data.length < LaunchpadPool.span) continue
+    try {
+      const p = LaunchpadPool.decode(a.account.data)
+      if (!p.platformId.equals(PLATFORM_ID)) continue
+      out.push({ poolId: a.pubkey.toBase58(), mint: p.mintA.toBase58(), creator: p.creator.toBase58() })
+    } catch {}
+  }
+  return out
+}
+// name, ticker, picture and links from the token's own metadata
+export async function tokenMeta(mint) {
+  const [pda] = PublicKey.findProgramAddressSync([Buffer.from('metadata'), META_PROGRAM.toBuffer(), new PublicKey(mint).toBuffer()], META_PROGRAM)
+  const acc = await connection.getAccountInfo(pda)
+  if (!acc) return null
+  const d = acc.data; let o = 65
+  const rd = () => { const n = d.readUInt32LE(o); o += 4; const v = d.subarray(o, o + n).toString('utf8').replace(/\0+$/, '').trim(); o += n; return v }
+  const name = rd(), symbol = rd(), uri = rd()
+  let j = null
+  if (/^https?:\/\//.test(uri)) { try { j = await getJson(uri, 6000) } catch {} }
+  const pick = (...v) => v.find(x => typeof x === 'string' && x) || ''
+  return {
+    name: name || j?.name || '', symbol: symbol || j?.symbol || '', uri, description: pick(j?.description),
+    image: pick(j?.image), twitter: pick(j?.twitter, j?.extensions?.twitter), telegram: pick(j?.telegram, j?.extensions?.telegram),
+    website: pick(j?.website, j?.extensions?.website, j?.external_url), createdAt: Number(j?.createdOn && Date.parse(j.createdOn)) || 0,
+  }
+}

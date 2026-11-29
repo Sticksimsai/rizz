@@ -8,7 +8,7 @@ import { selftest, swapApi } from './selftest.js'
 import { xLink } from '../shared/links.js'
 import { initDb, saveMeta, getMeta, saveCoin, listCoins } from './db.js'
 import {
-  RPC_URL, PLATFORM_ID, ADMIN, PROGRAM, getPlatform, getLaunchConfig, getCpmmConfigs, getSolUsd, readPools,
+  RPC_URL, PLATFORM_ID, ADMIN, PROGRAM, getPlatform, getLaunchConfig, discoverPools, tokenMeta, getCpmmConfigs, getSolUsd, readPools,
   apiMintList, apiTrades, apiKline, rpcTrades, topHolders, verifyPool,
 } from './chain.js'
 
@@ -49,6 +49,25 @@ async function refreshList() {
       ...(state.coins.get(l.mint) || {}), mint: l.mint, poolId: l.poolId, name: l.name, symbol: l.symbol, creator: l.creator,
       description: m?.description || '', image: m?.image ? `${BASE}/m/${l.metaId}.img` : '',
       twitter: m?.twitter, telegram: m?.telegram, website: m?.website, createdAt: new Date(l.createdAt).getTime(),
+    })
+  }
+}
+
+// Coins launched under the platform from anywhere (not only this site) are found on-chain.
+let lastDiscover = 0
+async function refreshDiscover() {
+  if (Date.now() - lastDiscover < 45_000) return
+  lastDiscover = Date.now()
+  const pools = await discoverPools()
+  state.discovered = pools.length
+  for (const p of pools) {
+    const c = state.coins.get(p.mint)
+    if (c && c.name) continue
+    const m = await tokenMeta(p.mint).catch(() => null)
+    state.coins.set(p.mint, {
+      ...(c || {}), mint: p.mint, poolId: p.poolId, creator: p.creator, name: m?.name || p.mint.slice(0, 4), symbol: m?.symbol || p.mint.slice(0, 4),
+      description: m?.description || '', image: m?.image || '', twitter: m?.twitter, telegram: m?.telegram, website: m?.website,
+      createdAt: c?.createdAt || m?.createdAt || Date.now(), onchain: true,
     })
   }
 }
@@ -95,6 +114,7 @@ async function loop() {
   busy = true
   try {
     await refreshList()
+    await refreshDiscover().catch(e => console.warn('discover', e.message))
     await refreshPools()
     // activity for the most recent 24 coins, oldest refresh first, a few per pass
     const recent = [...state.coins.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 24)
@@ -136,6 +156,11 @@ app.post('/api/swap/transaction/swap-base-in', async (req, res) => {
 app.get('/api/selftest/:what', async (req, res) => {
   if (limit('selftest', 12, 60_000)) return res.status(429).json({ error: 'rate limited' })
   try { res.json(await selftest(req.params.what, req.query)) } catch (e) { res.status(500).json({ ok: false, error: String(e.message).slice(0, 400), stack: String(e.stack || '').split('\n').slice(0, 4) }) }
+})
+
+app.get('/api/discover', async (req, res) => {
+  if (limit('discover', 10, 60_000)) return res.status(429).json({ error: 'rate limited' })
+  try { const pools = await discoverPools(); res.json({ count: pools.length, pools, listed: state.coins.size }) } catch (e) { res.status(502).json({ error: String(e.message).slice(0, 300) }) }
 })
 
 app.get('/api/launch-config', async (req, res) => {
