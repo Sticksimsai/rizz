@@ -7,7 +7,7 @@ import { connection, getSolUsd } from './chain.js'
 import { WSOL } from '../shared/pump.js'
 
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana'
-export const RULES = { minMcUsd: 50_000, minAgeDays: 2, maxAgeDays: 14, minVol24Usd: 20_000, minLiquidityUsd: 10_000, max: 12, keepMs: 6 * 3600e3 }
+export const RULES = { minMcUsd: 50_000, minAgeDays: 2, maxAgeDays: 30, minVol24Usd: 10_000, minLiquidityUsd: 10_000, max: 12, keepMs: 6 * 3600e3 }
 const CURVE_TOKENS = 793_100_000e6 // tokens sold on a standard Pump.fun curve
 export const pump = { coins: new Map(), updated: 0, scanned: 0, error: null, dex: null }
 
@@ -29,9 +29,13 @@ const num = v => Number(v) || 0
 
 // Graduated Pump.fun coins: SOL pools on PumpSwap, a few days old, over the market-cap bar, still trading
 const DEX_IDS = ['pumpswap', 'pump-swap']
+const found = new Map() // candidates seen in the last 20 minutes, built up a few pages per scan
+let pageAt = 0
 async function scan() {
-  const found = new Map(), now = Date.now()
-  for (const page of [1, 2, 3, 4]) {
+  const now = Date.now()
+  for (const [m, c] of found) if (now - c.seenAt > 20 * 60e3) found.delete(m)
+  const pages = [1, 2, 3].map(() => (pageAt = pageAt % 9 + 1))
+  for (const page of pages) {
     let j = null
     for (const id of pump.dex ? [pump.dex] : DEX_IDS) {
       j = await gt(`/dexes/${id}/pools?page=${page}&sort=h24_volume_usd_desc&include=base_token`).catch(e => { pump.error = e.message; return null })
@@ -45,13 +49,15 @@ async function scan() {
       const createdAt = Date.parse(a.pool_created_at) || now
       found.set(base.address, {
         mint: base.address, poolId: a.address, name: base.name, symbol: base.symbol, image: base.image_url && !/missing/.test(base.image_url) ? base.image_url : '',
-        createdAt, ageDays: (now - createdAt) / 864e5, mcUsd: num(a.fdv_usd), priceSol: num(a.base_token_price_native_currency), priceUsd: num(a.base_token_price_usd),
+        seenAt: now, createdAt, ageDays: (now - createdAt) / 864e5, mcUsd: num(a.fdv_usd), priceSol: num(a.base_token_price_native_currency), priceUsd: num(a.base_token_price_usd),
         volH1: num(a.volume_usd?.h1), volumeUsd: num(a.volume_usd?.h24), reserveUsd: num(a.reserve_in_usd),
       })
     }
   }
   pump.scanned = found.size
   if (found.size) pump.error = null
+  const all = [...found.values()]
+  pump.stats = { mc: all.filter(c => c.mcUsd >= RULES.minMcUsd).length, age: all.filter(c => c.ageDays >= RULES.minAgeDays && c.ageDays <= RULES.maxAgeDays).length, vol: all.filter(c => c.volumeUsd >= RULES.minVol24Usd).length, liq: all.filter(c => c.reserveUsd >= RULES.minLiquidityUsd).length, ages: all.map(c => Math.round(c.ageDays)).sort((a, b) => a - b).join(',') }
   const ok = c => c.mcUsd >= RULES.minMcUsd && c.ageDays >= RULES.minAgeDays && c.ageDays <= RULES.maxAgeDays && c.volumeUsd >= RULES.minVol24Usd && c.reserveUsd >= RULES.minLiquidityUsd && c.priceSol > 0
   const hot = new Set([...found.values()].filter(ok).sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, RULES.max).map(c => c.mint))
   for (const c of found.values()) {
@@ -96,7 +102,7 @@ export async function pumpLoop() {
   if (busy) return
   busy = true
   try {
-    if (Date.now() - lastScan > 180_000) { lastScan = Date.now(); await scan() }
+    if (Date.now() - lastScan > 90_000) { lastScan = Date.now(); await scan() }
     else await prices().catch(e => { pump.error = e.message })
     const due = [...pump.coins.values()].filter(c => c.hot).sort((a, b) => (a.activityAt || 0) - (b.activityAt || 0)).slice(0, 1)
     for (const c of due) await activity(c).catch(e => { pump.error = e.message })
