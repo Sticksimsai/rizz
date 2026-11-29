@@ -6,6 +6,8 @@
 <title>Rizz</title>
 <meta name="description" content="Swipe to trade new Solana memecoins on Raydium LaunchLab, one card at a time.">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/pfp.png">
+<meta property="og:image" content="/pfp.png">
 <meta name="theme-color" content="#ffdf2b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,200..900&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap">
@@ -384,7 +386,7 @@ nav button[aria-current=page]{background:none}
 <body>
 <div class="shell">
 <header>
-  <div class="logo"><img src="/logo.svg" alt="" width="22" height="22">rizz</div>
+  <button class="logo" data-go="trade" aria-label="Rizz home"><img src="/logo-anim.svg" alt="" width="34" height="34">rizz</button>
   <nav id="nav" aria-label="Main"></nav>
   <div class="mode" role="group" aria-label="Mode"><button data-mode="live">Live</button><button data-mode="practice">Practice</button></div>
   <div class="hstat hide-m"><span>Open</span><b class="num" id="hOpen">0</b></div>
@@ -467,7 +469,7 @@ nav button[aria-current=page]{background:none}
     </div>
   </div>
   <footer class="ft">
-    <div class="ftin"><p>Rizz runs on Raydium LaunchLab. Memecoins are extremely risky and most go to zero. Only trade what you can afford to lose. Nothing here is financial advice.</p>
+    <div class="ftin"><img class="ftlogo" src="/logo-anim.svg" alt="" width="72" height="72"><p>Rizz runs on Raydium LaunchLab. Memecoins are extremely risky and most go to zero. Only trade what you can afford to lose. Nothing here is financial advice.</p>
       <div class="ftl"><button data-go="docs">Docs</button><button data-go="launch">Launch</button><button data-go="profile">Profile</button><button data-go="admin">Platform</button><button class="cta" id="ctaStart2">Start swiping</button></div></div>
     <span class="wm" aria-hidden="true">rizz</span>
   </footer>

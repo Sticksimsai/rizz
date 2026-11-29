@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><style>
+.pu{animation:look 8s cubic-bezier(.6,0,.3,1) infinite}
+.ld{animation:lid 8s cubic-bezier(.5,0,.3,1) infinite}
+.br{transform-box:fill-box;transform-origin:50% 100%;animation:brow 8s cubic-bezier(.34,1.56,.64,1) infinite}
+.pd{animation:pd 8s infinite}.ht{opacity:0;animation:ht 8s infinite}
+.hs{transform-box:fill-box;transform-origin:center;animation:pop 8s cubic-bezier(.34,1.56,.64,1) infinite}
+@keyframes look{0%,34%{transform:translateX(0)}40%,52%{transform:translateX(-9.500px)}58%,100%{transform:translateX(0)}}
+@keyframes lid{0%,26%{transform:translateY(0)}28.500%{transform:translateY(13px)}31%,60%{transform:translateY(0)}64%,75%{transform:translateY(-7.500px)}79%,88%{transform:translateY(0)}90.500%{transform:translateY(13px)}93%,100%{transform:translateY(0)}}
+@keyframes brow{0%,60%,80%,100%{transform:none}64%,75%{transform:translateY(-3.500px) rotate(-5deg)}}
+@keyframes pd{0%,61%,78%,100%{opacity:1}63%,76%{opacity:0}}
+@keyframes ht{0%,61%,78%,100%{opacity:0}63%,76%{opacity:1}}
+@keyframes pop{0%,61%{transform:scale(.3)}65%,74%{transform:scale(1)}78%,100%{transform:scale(.3)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><defs><clipPath id="t"><rect width="64" height="64" rx="15"/></clipPath>
+<clipPath id="eL"><ellipse cx="22" cy="37.500" rx="13.700" ry="14.200" transform="rotate(-6 22 37.500)"/></clipPath><clipPath id="eR"><ellipse cx="43.500" cy="36" rx="15.200" ry="15.700" transform="rotate(5 43.500 36)"/></clipPath></defs>
+<g clip-path="url(#t)"><rect width="64" height="64" fill="#ffdf2b"/><g transform="translate(32 33) scale(.93) translate(-32 -32)">
+<ellipse cx="22" cy="37.500" rx="12" ry="12.500" transform="rotate(-6 22 37.500)" fill="#fff" stroke="#0b0b0c" stroke-width="3.400"/>
+<g clip-path="url(#eL)"><g class="pu"><g class="pd"><circle cx="27" cy="40" r="5.200" fill="#0b0b0c"/><circle cx="29" cy="38" r="1.500" fill="#fff"/></g><g class="hs"><path class="ht" transform="translate(26.5 40) scale(0.6)" d="M0 9S-10 3-10-3.600C-10-7-7.400-9.400-4.300-9.400c1.900 0 3.400 .900 4.300 2.400C.900-8.500 2.400-9.400 4.300-9.400 7.400-9.400 10-7 10-3.600 10 3 0 9 0 9z" fill="#ff3b5c"/></g></g></g>
+<g clip-path="url(#eL)"><g class="ld"><rect x="4" y="-10" width="36" height="45.500" fill="#ffdf2b"/></g></g>
+<ellipse cx="22" cy="37.500" rx="12" ry="12.500" transform="rotate(-6 22 37.500)" fill="none" stroke="#0b0b0c" stroke-width="3.400"/>
+<ellipse cx="43.500" cy="36" rx="13.500" ry="14" transform="rotate(5 43.500 36)" fill="#fff" stroke="#0b0b0c" stroke-width="3.400"/>
+<g clip-path="url(#eR)"><g class="pu"><g class="pd"><circle cx="49.500" cy="39" r="6" fill="#0b0b0c"/><circle cx="51.800" cy="36.800" r="1.700" fill="#fff"/></g><g class="hs"><path class="ht" transform="translate(49 39.5) scale(0.68)" d="M0 9S-10 3-10-3.600C-10-7-7.400-9.400-4.300-9.400c1.900 0 3.400 .900 4.300 2.400C.900-8.500 2.400-9.400 4.300-9.400 7.400-9.400 10-7 10-3.600 10 3 0 9 0 9z" fill="#ff3b5c"/></g></g></g>
+<g clip-path="url(#eR)"><g class="ld"><rect x="26" y="-10" width="36" height="43.500" fill="#ffdf2b"/></g></g>
+<ellipse cx="43.500" cy="36" rx="13.500" ry="14" transform="rotate(5 43.500 36)" fill="none" stroke="#0b0b0c" stroke-width="3.400"/>
+<g class="ld"><path d="M8.500 35.800C15 33.600 25 33.800 31.500 36" fill="none" stroke="#0b0b0c" stroke-width="3.800" stroke-linecap="round"/><path d="M30 33.800C37 31 50 31 58 34" fill="none" stroke="#0b0b0c" stroke-width="4" stroke-linecap="round"/></g>
+<path d="M8.500 23.500c6-2.400 13-2.400 19 0" fill="none" stroke="#0b0b0c" stroke-width="4.200" stroke-linecap="round"/>
+<path class="br" d="M35.500 19.500c5-7 15-8 22-3.500" fill="none" stroke="#0b0b0c" stroke-width="4.400" stroke-linecap="round"/>
+</g></g></svg>

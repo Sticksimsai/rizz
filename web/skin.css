@@ -304,3 +304,11 @@ main{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
 .hband .step p{padding:0 6px;font-size:14px;line-height:1.45;color:var(--mute)}
 @media(max-width:1100px){.hband .steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.hsteps{padding:0 0 32px}.hband .steps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:0 16px 8px;scrollbar-width:none}.hband .step{flex:none;width:76vw;max-width:320px;scroll-snap-align:center}}
+
+/* animated logo */
+.logo{cursor:pointer;padding:0;color:var(--ink)}
+.logo img{width:34px;height:34px;border-radius:10px;transition:transform .4s var(--spring)}
+.logo:hover img{transform:rotate(-8deg) scale(1.12)}
+.ftlogo{border-radius:20px;flex:none}
+.gate img{width:96px;height:96px;border-radius:26px;animation:none}
+@media(max-width:900px){.logo img{width:28px;height:28px;border-radius:8px}}
