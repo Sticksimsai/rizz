@@ -76,7 +76,7 @@ function chartSVG(c,W,H){
   const pts=h.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`),lx=X(n-1),ly=Y(h[n-1]);
   const grid=[0,1,2,3].map(k=>{const y=T+k*(H-T-B)/3;return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".06"/>`}).join('');
   const placed=[];c._mk=placed;
-  const mk=c.trades.filter(t=>t.i>=0&&t.i<n).slice(-10).map(t=>{const r=t.sol>=1?14:t.sol>=.3?12:10,x=Math.max(r+6,Math.min(W-R-r+8,X(t.i))),py=Y(h[t.i]),dir=t.side==='b'?-1:1;let y=py+dir*(r+9);
+  const mk=c.trades.filter(t=>t.i>=0&&t.i<n).slice(W<300?-5:-10).map(t=>{const r=(t.sol>=1?14:t.sol>=.3?12:10)*(W<300?.62:1),x=Math.max(r+6,Math.min(W-R-r+8,X(t.i))),py=Y(h[t.i]),dir=t.side==='b'?-1:1;let y=py+dir*(r+9);
       for(let k=0;k<5&&placed.some(p=>Math.hypot(p.x-x,p.y-y)<p.r+r+5);k++)y+=dir*(r+7);y=Math.max(T+r+2,Math.min(H-B-r,y));const m={x,y,r,t,py};placed.push(m);return m})
     .sort((a,b)=>sameT(a.t,hovT)-sameT(b.t,hovT)).map(({x,y,r,t,py})=>{const cc=t.side==='b'?UP:DN,on=sameT(t,hovT),s=on?1.18:1;
     return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${py.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${cc}" stroke-width="1.5" stroke-opacity="${on?1:.55}"/><circle cx="${x.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="#0f0f12" stroke="${cc}" stroke-width="2"/>
@@ -334,41 +334,61 @@ $('#bseg').addEventListener('click',e=>{const t=e.target.closest('[data-bm]');if
 
 const tapeR=()=>{const h=[...coins].sort((a,b)=>b.mc-a.mc).slice(0,16).map(c=>`<span><b>${esc(c.tick)}</b>${fmt$(c.mc)} <i class="${cls(chg(c))}" style="font-style:normal">${pct(chg(c))}</i></span>`).join('');$('#tape').innerHTML=h+h};
 const cl1=x=>Math.max(0,Math.min(1,x)),ez=x=>x<.5?2*x*x:1-((-2*x+2)**2)/2,sg=(t,a,b)=>cl1((t-a)/(b-a));
-const VT=13,SC=[[0,6],[6,9.6],[9.6,13]];
-const vA=$('#vA'),vB=$('#vB'),vC=$('#vC'),fing=$('#fing'),vt=$('#vt'),pLine=$('#pLine'),lc=$('#lc');
+const VT=24,SC=[[0,4],[4,10],[10,14],[14,19],[19,24]];
+const CAPS=[['No more feed','Hundreds of coins a minute become one card.'],['Swipe to decide','Right buys, left passes. Nothing else to juggle.'],['Exits already set','Take-profit and stop-loss go on with every buy.'],['A deck that ends','30 cards and 3 open trades. Then you are done.'],['Launch in one tap','Earn 0.5% of every trade on your coin.']];
+const vA=$('#vA'),vB=$('#vB'),vC=$('#vC'),fing=$('#fing'),vt=$('#vt'),pLine=$('#pLine'),lc=$('#lc'),froll=$('#froll');
+{const rows=NAMES.map(([n,t],i)=>{const h=(i*47)%360,g=(i*37)%90-40;return `<div class="vr"><span class="ico" style="background:hsl(${h} 40% 92%);color:hsl(${h} 45% 30%)">${t.slice(0,2)}</span><b>${n}</b><em class="num ${g>=0?'up':'dn'}">${g>=0?'+':''}${g}.${i%10}%</em></div>`}).join('');froll.innerHTML=rows+rows;
+ $('#mPips').innerHTML='<i></i>'.repeat(30)}
+const mPips=[...document.querySelectorAll('#mPips i')],mSlots=[...document.querySelectorAll('#mOpen i')];
 const PD=Array.from({length:60},(_,i)=>{const x=i/59;return 1+.6*x**1.6+Math.sin(i*.8)*.04*(1-x)-(i>12&&i<24?.07*Math.sin((i-12)/12*Math.PI):0)});PD[59]=1.6;
 const py=v=>148-(v-1)/.6*112;
 pLine.setAttribute('points',PD.map((v,i)=>`${(10+i/59*240).toFixed(1)},${py(v).toFixed(1)}`).join(' '));
 const pLen=pLine.getTotalLength(),lLen=lc.getTotalLength();pLine.style.strokeDasharray=pLen;lc.style.strokeDasharray=lLen;
-let vt0=performance.now(),voff=0,vRaf=0,vVis=false;
+let vt0=performance.now(),voff=0,vRaf=0,vVis=false,vIdx=-1;
+function vScene(i){vIdx=i;const cap=$('#vcap');cap.querySelector('b').textContent=CAPS[i][0];cap.querySelector('span').textContent=CAPS[i][1];cap.classList.remove('sw');void cap.offsetWidth;cap.classList.add('sw');
+  document.querySelectorAll('.stk').forEach(k=>k.classList.toggle('on',+k.dataset.s===i))}
 function vf(t){
-  $('#scD').style.opacity=1-sg(t,5.7,6);$('#scP').style.opacity=sg(t,6,6.3)*(1-sg(t,9.3,9.6));$('#scL').style.opacity=sg(t,9.6,9.9)*(1-sg(t,12.7,13));
-  const ax=t<1.8?ez(sg(t,.8,1.8))*70:70+ez(sg(t,1.8,2.3))*330;
+  const idx=SC.findIndex(([a,b])=>t>=a&&t<b);if(idx>=0&&idx!==vIdx)vScene(idx);
+  // 0 feed: a frantic list that collapses into one card
+  const fc=ez(sg(t,3.1,3.9)),sF=$('#scF');sF.style.opacity=sg(t,0,.3)*(1-fc);sF.style.transform=`scale(${1-.5*fc})`;sF.style.filter=fc>0&&fc<1?`blur(${(fc*6).toFixed(1)}px)`:'';
+  froll.style.transform=`translateY(${-((t*(300+t*90))%(froll.scrollHeight/2||400)).toFixed(1)}px)`;$('#fN').textContent=Math.round(40+ez(sg(t,0,3.2))*272);
+  // 1 swipe
+  const d=t-4,sD=$('#scD');sD.style.opacity=sg(t,3.6,4.1)*(1-sg(t,9.7,10));sD.style.transform=`scale(${.82+.18*ez(sg(t,3.6,4.3))})`;
+  const ax=d<1.8?ez(sg(d,.8,1.8))*70:70+ez(sg(d,1.8,2.3))*330;
   vA.style.transform=`translateX(${ax}px) rotate(${ax/16}deg)`;vA.querySelector('.stamp.b').style.opacity=cl1(ax/45);
-  const bU=ez(sg(t,1.9,2.4)),bx=t<4.2?-ez(sg(t,3.2,4.2))*70:-70-ez(sg(t,4.2,4.7))*330;
+  const bU=ez(sg(d,1.9,2.4)),bx=d<4.2?-ez(sg(d,3.2,4.2))*70:-70-ez(sg(d,4.2,4.7))*330;
   vB.style.transform=`translate(${bx}px,${(1-bU)*9}px) scale(${.95+.05*bU}) rotate(${bx/16}deg)`;vB.querySelector('.stamp.p').style.opacity=cl1(-bx/45);
-  const cU=ez(sg(t,4.3,4.8));vC.style.transform=`translateY(${(1-bU)*9+(1-cU)*9}px) scale(${.9+.05*bU+.05*cU})`;
-  let fo=0,fx=0;if(t<3){fo=sg(t,.4,.7)*(1-sg(t,1.8,2.1));fx=ax}else if(t<5){fo=sg(t,2.8,3.1)*(1-sg(t,4.2,4.5));fx=bx}
+  const cU=ez(sg(d,4.3,4.8));vC.style.transform=`translateY(${(1-bU)*9+(1-cU)*9}px) scale(${.9+.05*bU+.05*cU})`;
+  let fo=0,fx=0;if(d>0&&d<3){fo=sg(d,.4,.7)*(1-sg(d,1.8,2.1));fx=ax}else if(d>=3&&d<5){fo=sg(d,2.8,3.1)*(1-sg(d,4.2,4.5));fx=bx}
   fing.style.opacity=fo;fing.style.transform=`translateX(${fx}px) scale(${1-.15*(fo>.9?1:0)})`;
-  $('#vBuy').style.transform=`scale(${1+.08*Math.sin(Math.PI*sg(t,1.8,2.2))})`;$('#vPass').style.transform=`scale(${1+.08*Math.sin(Math.PI*sg(t,4.2,4.6))})`;
-  vt.style.opacity=sg(t,2.1,2.35)*(1-sg(t,3.3,3.55));vt.style.transform=`translateY(${(1-sg(t,2.1,2.35))*8}px)`;
-  const p=ez(sg(t,6.3,8.6)),k=Math.round(p*59),v=PD[k];pLine.style.strokeDashoffset=pLen*(1-p);
+  $('#vBuy').style.transform=`scale(${1+.14*Math.sin(Math.PI*sg(d,1.8,2.2))})`;$('#vPass').style.transform=`scale(${1+.14*Math.sin(Math.PI*sg(d,4.2,4.6))})`;
+  vt.style.opacity=sg(d,2.1,2.35)*(1-sg(d,3.3,3.55));vt.style.transform=`translateY(${-(1-sg(d,2.1,2.35))*8}px)`;
+  // 2 exits
+  $('#scP').style.opacity=sg(t,10,10.3)*(1-sg(t,13.7,14));
+  const p=ez(sg(t,10.3,12.6)),k=Math.round(p*59),v=PD[k];pLine.style.strokeDashoffset=pLen*(1-p);
   const pd=$('#pDot');pd.setAttribute('cx',10+k/59*240);pd.setAttribute('cy',py(v));
   const pp=$('#pPnl');pp.textContent=pct((v-1)*100);pp.className='vbig '+cls(v-1);
-  const hit=sg(t,8.6,9.1),pb=$('#pBurst');pb.setAttribute('cx',250);pb.setAttribute('cy',py(1.6));pb.setAttribute('r',(6+hit*28).toFixed(1));pb.setAttribute('opacity',(t>8.6?1-hit:0).toFixed(2));
-  $('#pStat').textContent=t>8.6?'Take-profit hit · sold for +0.150 SOL':'Holding · exits set at buy';
-  const q=ez(sg(t,9.9,11.8)),pt=lc.getPointAtLength(q*lLen);lc.style.strokeDashoffset=lLen*(1-q);
+  const hit=sg(t,12.6,13.1),pb=$('#pBurst');pb.setAttribute('cx',250);pb.setAttribute('cy',py(1.6));pb.setAttribute('r',(6+hit*28).toFixed(1));pb.setAttribute('opacity',(t>12.6&&t<14?1-hit:0).toFixed(2));
+  $('#pStat').textContent=t>12.6?'Take-profit hit · sold for +0.150 SOL':'Holding · exits set at buy';
+  // 3 limits
+  const m=t-14;$('#scM').style.opacity=sg(m,0,.3)*(1-sg(m,4.7,5));
+  const n=Math.round(22+8*ez(sg(m,.4,2.3)));$('#mN').textContent=n;mPips.forEach((e,i)=>e.className=i<n?'on':'');
+  const o=1+Math.floor(2*sg(m,.7,2.1)+.001);mSlots.forEach((e,i)=>e.className=i<o?'on':'');$('#mO').textContent=`${o} / 3`;
+  const dn=ez(sg(m,2.5,3.1)),md=$('#mDone');md.style.opacity=dn;md.style.transform=`translateY(${(1-dn)*18}px) scale(${.9+.1*dn})`;$('#mShk').setAttribute('transform',`translate(0 ${(-6*(1-ez(sg(m,3,3.3)))).toFixed(1)})`);
+  // 4 launch
+  const l=t-19;$('#scL').style.opacity=sg(l,0,.3)*(1-sg(l,4.7,5));
+  const q=ez(sg(l,.3,2.2)),pt=lc.getPointAtLength(q*lLen);lc.style.strokeDashoffset=lLen*(1-q);
   const ld=$('#lDot');ld.setAttribute('cx',pt.x);ld.setAttribute('cy',pt.y);$('#lPct').textContent=(q*85).toFixed(1);
-  const pool=ez(sg(t,11.8,12.3));$('#lPool').setAttribute('transform',`translate(226 52) scale(${pool})`);$('#lPoolT').setAttribute('opacity',pool);
-  $('#lStat').textContent=t>11.8?'Migrated to a Raydium pool':'Bonding curve filling';
+  const pool=ez(sg(l,2.2,2.7));$('#lPool').setAttribute('transform',`translate(226 52) scale(${pool})`);$('#lPoolT').setAttribute('opacity',pool);
+  $('#lStat').textContent=l>2.9?`Your creator fees: ${(ez(sg(l,2.9,4.4))*.425).toFixed(3)} SOL`:l>2.2?'Migrated to a Raydium pool':'Bonding curve filling';
   document.querySelectorAll('#chips .chip').forEach((c,i)=>{const[a,b]=SC[i];c.querySelector('b').style.width=sg(t,a,b)*100+'%';c.classList.toggle('on',t>=a&&t<b)});
 }
 const vtime=now=>((((now-vt0)/1000+voff)%VT)+VT)%VT;
 function vLoop(now){vf(vtime(now));vRaf=vVis&&view==='trade'&&!document.hidden?requestAnimationFrame(vLoop):0}
-function vKick(){if(RM){vf(1.6);return}if(!vRaf&&vVis&&view==='trade'&&!document.hidden)vRaf=requestAnimationFrame(vLoop)}
+function vKick(){if(RM){vf(5.6);return}if(!vRaf&&vVis&&view==='trade'&&!document.hidden)vRaf=requestAnimationFrame(vLoop)}
 const ioV=new IntersectionObserver(e=>{vVis=e[0].isIntersecting;vKick()});ioV.observe($('#player'));
 document.addEventListener('visibilitychange',vKick);
-$('#chips').addEventListener('click',e=>{const c=e.target.closest('[data-sc]');if(!c)return;const a=SC[+c.dataset.sc][0];voff=a-(performance.now()-vt0)/1000;if(RM)vf(a+1.6)});
+$('#chips').addEventListener('click',e=>{const c=e.target.closest('[data-sc]');if(!c)return;const a=SC[+c.dataset.sc][0];voff=a-(performance.now()-vt0)/1000;if(RM)vf(a+2.4)});
 {
 const A0=(r,i,ring)=>`<circle r="${r+1.8}" fill="${ring}"/><image href="${avU(i)}" x="${-r}" y="${-r}" width="${2*r}" height="${2*r}"/>`;
 const pop=(x,y,inner,t,e=.94)=>`<g transform="translate(${x} ${y})"><g>${RM?'':`<animateTransform attributeName="transform" type="scale" values="0;0;1.25;1;1;0" keyTimes="0;${t};${(t+.04).toFixed(3)};${(t+.07).toFixed(3)};${e};1" dur="6s" repeatCount="indefinite"/>`}${inner}</g></g>`;

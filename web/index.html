@@ -402,21 +402,32 @@ nav button[aria-current=page]{background:none}
         <div class="ctas"><button class="cta f" id="ctaStart">Start swiping <span aria-hidden="true">→</span></button><button class="cta o" data-go="launch">Launch a coin</button></div>
       </div>
       <div class="pwrap">
-        <span class="stk s1" aria-hidden="true">BUY</span><span class="stk s2" aria-hidden="true">PASS</span><span class="stk s3" aria-hidden="true">slowhands <b>+0.42 SOL</b></span>
+        <div class="stks" aria-hidden="true">
+          <span class="stk l r" data-s="0">312 coins a minute</span><span class="stk rt k" data-s="0">1 card</span>
+          <span class="stk l g big" data-s="1">BUY</span><span class="stk rt r big" data-s="1">PASS</span>
+          <span class="stk l g" data-s="2">TP +60%</span><span class="stk rt k" data-s="2">No chart-watching</span>
+          <span class="stk l k" data-s="3">30 / 30</span><span class="stk rt w" data-s="3">Done for today</span>
+          <span class="stk l g" data-s="4">+0.5% to you</span><span class="stk rt k" data-s="4">85 SOL to Raydium</span>
+        </div>
         <div class="player" id="player">
       <div class="phone"><div class="screen">
         <div class="notch"></div><div class="sbar"><span>9:41</span><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><rect x=".5" y=".5" width="20" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.5" fill="currentColor"/><rect x="21.5" y="4" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".5"/></svg></div>
+        <div class="sc" id="scF"><div class="vtabs"><b>Pulse</b><span>New pairs</span><span>Trending</span></div><div class="ffeed"><div id="froll"></div></div><p class="vstat"><b class="num" id="fN">0</b> new coins this minute</p></div>
         <div class="sc" id="scD"><div class="vtabs"><b>For you</b><span>New</span><span>Running</span><span>Dips</span></div><div class="vst" id="vst"></div>
           <div class="vacts"><span class="vb sm" style="color:#f5a524"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5 4 9l4 4"/></svg></span><span class="vb" id="vPass" style="color:#ff4f5e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span><span class="vb sm" style="color:#3a8dff"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></span><span class="vb" id="vBuy" style="color:#12b874"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg></span></div></div>
         <div class="sc" id="scP"><span class="vlabel">Open position</span><div class="vh"><span class="ico" style="background:hsl(28 40% 92%);color:hsl(28 45% 30%)">GR</span><b>Gravel Cat</b></div><div class="vbig" id="pPnl">+0.0%</div>
           <svg class="vsvg" viewBox="0 0 260 210" aria-hidden="true"><line x1="10" x2="250" y1="36" y2="36" stroke="var(--up)" stroke-dasharray="4 4"/><text x="250" y="28" text-anchor="end" fill="var(--up)">TP +60%</text><line x1="10" x2="250" y1="172" y2="172" stroke="var(--dn)" stroke-dasharray="4 4"/><text x="250" y="190" text-anchor="end" fill="var(--dn)">SL −25%</text><line x1="10" x2="250" y1="148" y2="148" stroke="var(--line)"/><text x="250" y="164" text-anchor="end" fill="var(--mute)">Entry</text><polyline id="pLine" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle id="pBurst" r="0" fill="none" stroke="var(--up)" stroke-width="2"/><circle id="pDot" r="5" fill="var(--ink)"/></svg>
           <p class="vstat" id="pStat">Holding</p></div>
+        <div class="sc" id="scM"><span class="vlabel">Today's deck</span><div class="vbig"><span id="mN">22</span><small> / 30</small></div><div class="mpips" id="mPips"></div>
+          <span class="vlabel" style="margin-top:10px">Open trades</span><div class="mopen" id="mOpen"><i></i><i></i><i></i><b class="num" id="mO">1 / 3</b></div>
+          <div class="mdone" id="mDone"><svg viewBox="0 0 40 44" width="40" height="44"><path id="mShk" d="M11 20v-7a9 9 0 0 1 18 0v7" fill="none" stroke="currentColor" stroke-width="4"/><rect x="5" y="19" width="30" height="24" rx="6" fill="currentColor"/></svg><b>Done for today</b><span>The deck is back tomorrow.</span></div></div>
         <div class="sc" id="scL"><span class="vlabel">Your launch</span><div class="vh"><span class="ico" style="background:hsl(210 40% 92%);color:hsl(210 45% 30%)">HU</span><b>Quiet Hours</b></div><div class="vbig" id="lPct">0.0</div><span class="vlabel" style="margin-top:-6px">of 85 SOL raised on the curve</span>
-          <svg class="vsvg" viewBox="0 0 260 210" aria-hidden="true"><path d="M18 190Q160 186 226 52" fill="none" stroke="var(--line)" stroke-width="3"/><path id="lc" d="M18 190Q160 186 226 52" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle id="lDot" r="6" fill="var(--up)"/><g id="lPool" transform="translate(226 52) scale(0)"><circle r="24" fill="var(--soft)" stroke="var(--ink)" stroke-width="2"/><circle r="9" fill="var(--ink)"/></g><text id="lPoolT" x="226" y="96" text-anchor="middle" fill="var(--ink)" opacity="0">Raydium pool</text></svg>
+          <svg class="vsvg" viewBox="0 0 260 210" aria-hidden="true"><path d="M18 190Q160 186 226 52" fill="none" stroke="var(--line)" stroke-width="3"/><path id="lc" d="M18 190Q160 186 226 52" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle id="lDot" r="6" fill="var(--up)"/><g id="lPool" transform="translate(226 52) scale(0)"><circle r="24" fill="var(--soft)" stroke="var(--ink)" stroke-width="2"/><circle r="9" fill="var(--ink)"/></g><text id="lPoolT" x="254" y="98" text-anchor="end" fill="var(--ink)" opacity="0">Raydium pool</text></svg>
           <p class="vstat" id="lStat">Bonding curve filling</p></div>
         <div class="finger" id="fing"></div><div class="vt" id="vt">Bought 0.25 SOL of GRVL · TP +60% · SL −25%</div>
       </div></div>
-      <div class="chips" id="chips"><button class="chip" data-sc="0"><i><b></b></i>Swipe</button><button class="chip" data-sc="1"><i><b></b></i>Exits run</button><button class="chip" data-sc="2"><i><b></b></i>Launch</button></div>
+      <div class="chips" id="chips"><button class="chip" data-sc="0"><i><b></b></i>Feed</button><button class="chip" data-sc="1"><i><b></b></i>Swipe</button><button class="chip" data-sc="2"><i><b></b></i>Exits</button><button class="chip" data-sc="3"><i><b></b></i>Limits</button><button class="chip" data-sc="4"><i><b></b></i>Launch</button></div>
+      <div class="vcap" id="vcap"><b></b><span></span></div>
     </div>
       </div>
     </div>
