@@ -1,6 +1,6 @@
 // Reads Solana and Raydium LaunchLab state for coins launched on the Rizz platform.
 import { Connection, PublicKey } from '@solana/web3.js'
-import { LaunchpadPool, PlatformConfig, LAUNCHPAD_PROGRAM, getPdaPlatformId, getPdaPlatformVault } from '@raydium-io/raydium-sdk-v2'
+import { LaunchpadPool, PlatformConfig, LaunchpadConfig, LAUNCHPAD_PROGRAM, getPdaPlatformId, getPdaPlatformVault, getPdaLaunchpadConfigId } from '@raydium-io/raydium-sdk-v2'
 
 export const RPC_URL = process.env.RPC_URL || 'https://api.mainnet-beta.solana.com'
 export const connection = new Connection(RPC_URL, 'confirmed')
@@ -36,6 +36,20 @@ export async function getSolUsd() {
 }
 
 // ---------- platform
+// Raydium's global LaunchLab limits for SOL curves, so we can check our curve against them
+export async function getLaunchConfig() {
+  const id = getPdaLaunchpadConfigId(PROGRAM, SOL_MINT, 0, 0).publicKey
+  const acc = await connection.getAccountInfo(id)
+  if (!acc) return { id: id.toBase58(), exists: false }
+  const c = LaunchpadConfig.decode(acc.data)
+  const n = (v, d = 1) => Number(v.toString()) / d
+  return {
+    id: id.toBase58(), exists: true, curveType: c.curveType, tradeFeeRate: n(c.tradeFeeRate), maxShareFeeRate: n(c.maxShareFeeRate),
+    migrateFeeSol: n(c.migrateFee, 1e9), minFundRaisingSol: n(c.minFundRaisingB, 1e9), minSupply: n(c.minSupplyA),
+    maxLockRate: n(c.maxLockRate), minSellRate: n(c.minSellRateA), minMigrateRate: n(c.minMigrateRateA),
+  }
+}
+
 export async function getPlatform() {
   if (!PLATFORM_ID) return { configured: false }
   const acc = await connection.getAccountInfo(PLATFORM_ID)

@@ -388,13 +388,11 @@ nav button[aria-current=page]{background:none}
 <header>
   <button class="logo" data-go="trade" aria-label="Rizz home"><img src="/logo-anim.svg" alt="" width="34" height="34">rizz</button>
   <nav id="nav" aria-label="Main"></nav>
-  <div class="mode" role="group" aria-label="Mode"><button data-mode="live">Live</button><button data-mode="practice">Practice</button></div>
   <div class="hstat hide-m"><span>Open</span><b class="num" id="hOpen">0</b></div>
   <div class="hbal"><b class="num" id="hBal">10.00</b><span>SOL</span></div>
   <button class="wallet" id="wallet">Connect wallet</button>
 </header>
 <main>
-<div class="pbar">Practice mode: simulated coins and SOL. <button data-mode="live">Switch to Live</button></div>
   <section class="view on" id="v-trade">
   <div class="hband">
     <div class="hero">
@@ -482,6 +480,7 @@ nav button[aria-current=page]{background:none}
   <section class="view" id="v-launch"><div class="lw">
     <div>
       <h1 class="lh">Launch a coin</h1><p class="mute" style="margin:0 0 8px;max-width:34em">Every coin gets the same Raydium LaunchLab curve: it starts at $4K market cap and moves to a Raydium pool at $40K.</p>
+      <p class="callout" id="lNote" hidden>Launches are not open yet. The Rizz platform account still has to be created on Raydium. <a href="#admin">Open Platform</a></p>
       <form id="lform">
         <fieldset class="fs"><h4>Coin</h4>
           <div class="lcoin">
@@ -515,12 +514,12 @@ nav button[aria-current=page]{background:none}
   </div></section>
   <section class="view" id="v-docs"><div class="docs">
     <aside class="toc" id="toc"><b>Docs</b>
-      <button data-doc="d-start">Getting started</button><button data-doc="d-swipe">Swiping</button><button data-doc="d-limits">Limits</button><button data-doc="d-exits">Take-profit and stop-loss</button><button data-doc="d-fees">Fees</button><button data-doc="d-launch">Launching a coin</button><button data-doc="d-grad">Graduation</button><button data-doc="d-wallet">Wallets and safety</button><button data-doc="d-practice">Practice mode</button><button data-doc="d-faq">FAQ</button><button data-doc="d-risk">Risks</button>
+      <button data-doc="d-start">Getting started</button><button data-doc="d-swipe">Swiping</button><button data-doc="d-limits">Limits</button><button data-doc="d-exits">Take-profit and stop-loss</button><button data-doc="d-fees">Fees</button><button data-doc="d-launch">Launching a coin</button><button data-doc="d-grad">Graduation</button><button data-doc="d-wallet">Wallets and safety</button><button data-doc="d-faq">FAQ</button><button data-doc="d-risk">Risks</button>
     </aside>
     <article class="doc">
       <h1>Docs</h1><p class="lead">Rizz is a swipe-to-trade launchpad for new Solana coins, built on Raydium LaunchLab. You see one coin at a time, every buy has its exits set, and daily limits keep you from hopping between coins.</p>
       <section id="d-start"><h2>Getting started</h2>
-        <ol><li><b>Try Practice first.</b> Switch to Practice in the header for a simulated deck with 10 practice SOL.</li><li><b>Connect a wallet.</b> In Live mode press Connect wallet and pick Phantom, Solflare, Backpack or another Solana wallet. On a phone, open Rizz inside your wallet app's browser.</li><li><b>Set your limits.</b> After you connect, Rizz asks you to choose a pace. You can fine-tune it in your Profile.</li><li><b>Swipe.</b> Open Trade and work through the deck.</li></ol></section>
+        <ol><li><b>Connect a wallet.</b> Press Connect wallet and pick Phantom, Solflare, Backpack or another Solana wallet. On a phone, open Rizz inside your wallet app's browser.</li><li><b>Set your limits.</b> After you connect, Rizz asks you to choose a pace. You can fine-tune it in your Profile.</li><li><b>Swipe.</b> Open Trade and work through the deck.</li></ol></section>
       <section id="d-swipe"><h2>Swiping</h2>
         <div class="dgrid"><div><b>Right, or the bolt</b><p>Buys at your preset size. Your wallet asks you to approve.</p></div><div><b>Left, or the cross</b><p>Passes. The coin leaves your deck.</p></div><div><b>Up, or the star</b><p>Saves the coin to your watchlist in Positions.</p></div><div><b>Undo</b><p>Brings back your last pass. Buys cannot be undone.</p></div></div>
         <p>Tap the right or left side of a card to flip between its pages: the chart with other traders' buys and sells, the top holders, and the coin's details. On a keyboard use the arrow keys, Space to flip the card and Z to undo.</p>
@@ -543,8 +542,6 @@ nav button[aria-current=page]{background:none}
         <p>Every coin uses the same curve. It starts at about $4K market cap and graduates at about $40K, which takes roughly 64 SOL of buys at a $150 SOL price (the SOL target is set from the SOL price at launch). At that point its liquidity moves to a Raydium pool automatically. 90% of the pool's liquidity tokens are burned and 10% are locked to Rizz. After graduation the coin trades on Raydium, and Rizz shows it under Migrated.</p></section>
       <section id="d-wallet"><h2>Wallets and safety</h2>
         <ul><li>Rizz is non-custodial. Every launch, buy and sell is a transaction you approve in your own wallet.</li><li>Rizz will never ask for your seed phrase or private key.</li><li>Check the amounts in your wallet's approval screen before you confirm.</li><li>Positions, watchlist and limits are stored in this browser for the connected wallet. Your tokens are always in your wallet, whatever the app shows.</li></ul></section>
-      <section id="d-practice"><h2>Practice mode</h2>
-        <p>Practice uses simulated coins, prices and traders with a 10 SOL practice balance. Nothing touches Solana. It is the quickest way to learn the gestures and settle on limits before trading for real.</p></section>
       <section id="d-faq"><h2>FAQ</h2>
         <details><summary>Why did a buy fail?</summary><p>Usually the price moved more than the allowed slippage, or the wallet had too little SOL for the buy plus network fees. The card goes back on your deck so you can try again.</p></details>
         <details><summary>My position shows but the tokens are gone</summary><p>Positions are tracked in this browser. If you sold elsewhere, the next sell attempt removes the position.</p></details>

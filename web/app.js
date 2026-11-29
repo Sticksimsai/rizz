@@ -1,6 +1,6 @@
 import * as chain from './chain.js'
 const $=s=>document.querySelector(s);
-const LIVE=(()=>{try{return localStorage.getItem('rizz.mode')!=='practice'}catch(e){return true}})();
+const LIVE=true;
 const CFG={platformId:null,admin:null,solUsd:150};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const hashN=x=>{let q=7;for(const ch of String(x))q=(q*31+ch.charCodeAt(0))%2147483647;return q||7};
@@ -548,7 +548,7 @@ async function liveSell(p,why){
 }
 async function liveLaunch(v){
   if(!chain.address()){openWallet();return}
-  if(!CFG.platformId){toast('The Rizz platform is not configured on the server yet.');return}
+  if(!CFG.platformId||CFG.ready===false){toast('Launches are not open yet. The Rizz platform account still has to be created.',{type:'err'});return}
   const steps=['Saving image and details','Approve in your wallet','Confirming on Solana','Adding to the deck'];
   $('#ovh').textContent=`Launching ${v.tick}`;$('#ovl').innerHTML=steps.map(t=>`<li><i></i>${esc(t)}</li>`).join('')+'<li id="ovErr" style="display:none"></li>';$('#ov').classList.add('on');
   const li=[...document.querySelectorAll('#ovl li')].slice(0,4),set=k=>li.forEach((l,i)=>l.className=i<k?'ok':i===k?'run':'');
@@ -619,7 +619,8 @@ document.body.classList.toggle('practice',!LIVE);
 if(LIVE){
   bal=0;
   chain.onChange(walletUi);
-  fetch('/api/config').then(r=>r.json()).then(j=>{Object.assign(CFG,j);loadLive()}).catch(()=>loadLive());
+  fetch('/api/config').then(r=>r.json()).then(j=>{Object.assign(CFG,j);loadLive();if(view==='launch'){renderPrev();drawCurve()}}).catch(()=>loadLive());
+  fetch('/api/platform').then(r=>r.json()).then(p=>{CFG.ready=!!p.exists;const n=$('#lNote');if(n)n.hidden=CFG.ready}).catch(()=>{});
   setInterval(loadLive,5000);setInterval(refreshBal,20000);
   const tryAuto=()=>chain.autoConnect().then(a=>{if(a)walletUi()});tryAuto();chain.onWalletsRegistered(()=>{if(!chain.address())tryAuto()});
   walletUi();

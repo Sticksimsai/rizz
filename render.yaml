@@ -2,6 +2,7 @@ services:
   - type: web
     name: rizz
     runtime: node
+    region: frankfurt
     plan: starter
     buildCommand: npm ci && npm run build
     startCommand: npm start
@@ -19,4 +20,6 @@ services:
           property: connectionString
 databases:
   - name: rizz-db
+    region: frankfurt
     plan: basic-256mb
+    postgresMajorVersion: "17"

@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { initDb, saveMeta, getMeta, saveCoin, listCoins } from './db.js'
 import {
-  RPC_URL, PLATFORM_ID, ADMIN, PROGRAM, getPlatform, getCpmmConfigs, getSolUsd, readPools,
+  RPC_URL, PLATFORM_ID, ADMIN, PROGRAM, getPlatform, getLaunchConfig, getCpmmConfigs, getSolUsd, readPools,
   apiMintList, apiTrades, apiKline, rpcTrades, topHolders, verifyPool,
 } from './chain.js'
 
@@ -118,6 +118,10 @@ app.get('/api/config', async (req, res) => {
     platformId: PLATFORM_ID?.toBase58() || null, admin: ADMIN?.toBase58() || null, programId: PROGRAM.toBase58(),
     network: 'mainnet', solUsd: state.solUsd, base: BASE,
   })
+})
+
+app.get('/api/launch-config', async (req, res) => {
+  try { res.json(await getLaunchConfig()) } catch (e) { res.status(502).json({ error: e.message }) }
 })
 
 app.get('/api/platform', async (req, res) => {

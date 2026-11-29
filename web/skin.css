@@ -312,3 +312,7 @@ main{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
 .ftlogo{border-radius:20px;flex:none}
 .gate img{width:96px;height:96px;border-radius:26px;animation:none}
 @media(max-width:900px){.logo img{width:28px;height:28px;border-radius:8px}}
+
+nav{margin-right:auto}
+@media(max-width:900px){.logo{margin-right:auto!important}}
+#lNote a{color:inherit;font-weight:600}

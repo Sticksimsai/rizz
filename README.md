@@ -16,7 +16,6 @@ and daily limits stop rotation from coin to coin.
   (Phantom, Solflare, Backpack or any Wallet Standard wallet).
 - **Take-profit / stop-loss** are watched in the browser while the app is open; when one triggers,
   the app asks the wallet to approve the sell.
-- **Practice mode** keeps a simulated deck for trying the app without SOL.
 
 ## Setup
 
