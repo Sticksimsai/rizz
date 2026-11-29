@@ -537,8 +537,6 @@ function savePos(){if(!LIVE)return;try{localStorage.setItem(posKey(),JSON.string
 function loadPos(){if(!LIVE)return;pos.length=0;recent.length=0;watch.length=0;try{const j=JSON.parse(localStorage.getItem(posKey())||'{}');pos.push(...(j.pos||[]));recent.push(...(j.recent||[]));watch.push(...(j.watch||[]))}catch(e){}renderAll()}
 async function refreshBal(){if(!LIVE||!chain.address())return;try{bal=await chain.solBalance();renderHead()}catch(e){}}
 
-// Pump.fun runners are in preview: open the site once with ?pump=1 to switch them on in this browser, ?pump=0 to switch off
-const PUMP_ON=(()=>{try{const q=new URLSearchParams(location.search).get('pump');if(q==='1')localStorage.setItem('rizz.pump','1');if(q==='0')localStorage.removeItem('rizz.pump');return localStorage.getItem('rizz.pump')==='1'}catch(e){return false}})();
 function resample(a,n){if(a.length===n)return a;const o=[];for(let i=0;i<n;i++){const x=i/(n-1)*(a.length-1),l=Math.floor(x),h=Math.min(a.length-1,l+1),f=x-l;o.push(a[l]*(1-f)+a[h]*f)}return o}
 function mapCoin(a){
   const su=CFG.solUsd||150,sup=a.supply||1e9,mc=a.mcUsd||(a.priceSol||0)*sup*su;
@@ -554,7 +552,7 @@ function mapCoin(a){
 }
 async function loadLive(){
   try{
-    const j=await (await fetch('/api/coins'+(PUMP_ON?'?pump=1':''))).json();CFG.solUsd=j.solUsd||CFG.solUsd;
+    const j=await (await fetch('/api/coins')).json();CFG.solUsd=j.solUsd||CFG.solUsd;
     const first=!liveLoaded;
     for(const a of j.coins||[]){const m=mapCoin(a),ex=byId(m.id);
       if(ex){const old=new Set(ex.sigs||[]);Object.assign(ex,m);if(!first)for(const t of m.trades)if(t.sig&&!old.has(t.sig))spawnFloat(ex,t)}

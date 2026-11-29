@@ -179,7 +179,7 @@ app.get('/api/cpmm-configs', async (req, res) => {
   try { res.json(await getCpmmConfigs()) } catch (e) { res.status(502).json({ error: e.message }) }
 })
 
-// Pump.fun runners: preview only for now (?pump=1). Rizz's own coins are always listed.
+// Graduated Pump.fun coins are listed next to Rizz's own coins.
 const pumpPub = c => ({ ...pub(c), src: 'pump', hot: !!c.hot })
 app.get('/api/pump', (req, res) => {
   res.json({ rules: PUMP_RULES, updated: pump.updated, scanned: pump.scanned, error: pump.error,
@@ -187,7 +187,7 @@ app.get('/api/pump', (req, res) => {
 })
 app.get('/api/coins', (req, res) => {
   const list = [...state.coins.values()].filter(c => c.priceSol).map(pub)
-  if (req.query.pump === '1') list.push(...[...pump.coins.values()].filter(c => c.priceSol).map(pumpPub))
+  if (req.query.pump !== '0') list.push(...[...pump.coins.values()].filter(c => c.priceSol).map(pumpPub))
   res.json({ updated: state.updated, solUsd: state.solUsd, coins: list })
 })
 

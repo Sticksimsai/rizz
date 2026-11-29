@@ -7,7 +7,7 @@ import { connection, getSolUsd } from './chain.js'
 import { WSOL } from '../shared/pump.js'
 
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana'
-export const RULES = { minMcUsd: 50_000, minAgeDays: 2, maxAgeDays: 30, minVol24Usd: 10_000, minLiquidityUsd: 10_000, max: 12, keepMs: 6 * 3600e3 }
+export const RULES = { minMcUsd: 50_000, minAgeDays: 2, maxAgeDays: 30, minVol24Usd: 10_000, minLiquidityUsd: 10_000, max: 12, fillTo: 6, fillAgeDays: 1, keepMs: 6 * 3600e3 }
 const CURVE_TOKENS = 793_100_000e6 // tokens sold on a standard Pump.fun curve
 export const pump = { coins: new Map(), updated: 0, scanned: 0, error: null, dex: null }
 
@@ -34,11 +34,13 @@ let pageAt = 0
 async function scan() {
   const now = Date.now()
   for (const [m, c] of found) if (now - c.seenAt > 20 * 60e3) found.delete(m)
-  const pages = [1, 2, 3].map(() => (pageAt = pageAt % 9 + 1))
-  for (const page of pages) {
+  const SORTS = ['h24_volume_usd_desc', 'h24_tx_count_desc']
+  const turns = [1, 2, 3].map(() => (pageAt = (pageAt + 1) % 20))
+  for (const turn of turns) {
+    const page = (turn >> 1) + 1, sort = SORTS[turn & 1]
     let j = null
     for (const id of pump.dex ? [pump.dex] : DEX_IDS) {
-      j = await gt(`/dexes/${id}/pools?page=${page}&sort=h24_volume_usd_desc&include=base_token`).catch(e => { pump.error = e.message; return null })
+      j = await gt(`/dexes/${id}/pools?page=${page}&sort=${sort}&include=base_token`).catch(e => { pump.error = e.message; return null })
       if (j?.data) { pump.dex = id; break }
     }
     if (!j?.data) continue
@@ -57,9 +59,13 @@ async function scan() {
   pump.scanned = found.size
   if (found.size) pump.error = null
   const all = [...found.values()]
-  pump.stats = { mc: all.filter(c => c.mcUsd >= RULES.minMcUsd).length, age: all.filter(c => c.ageDays >= RULES.minAgeDays && c.ageDays <= RULES.maxAgeDays).length, vol: all.filter(c => c.volumeUsd >= RULES.minVol24Usd).length, liq: all.filter(c => c.reserveUsd >= RULES.minLiquidityUsd).length, ages: all.map(c => Math.round(c.ageDays)).sort((a, b) => a - b).join(',') }
+  pump.stats = { mc: all.filter(c => c.mcUsd >= RULES.minMcUsd).length, age: all.filter(c => c.ageDays >= RULES.minAgeDays && c.ageDays <= RULES.maxAgeDays).length, vol: all.filter(c => c.volumeUsd >= RULES.minVol24Usd).length, liq: all.filter(c => c.reserveUsd >= RULES.minLiquidityUsd).length, over1d: all.filter(c => c.ageDays >= 1).length }
   const ok = c => c.mcUsd >= RULES.minMcUsd && c.ageDays >= RULES.minAgeDays && c.ageDays <= RULES.maxAgeDays && c.volumeUsd >= RULES.minVol24Usd && c.reserveUsd >= RULES.minLiquidityUsd && c.priceSol > 0
-  const hot = new Set([...found.values()].filter(ok).sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, RULES.max).map(c => c.mint))
+  const base = c => c.mcUsd >= RULES.minMcUsd && c.volumeUsd >= RULES.minVol24Usd && c.reserveUsd >= RULES.minLiquidityUsd && c.priceSol > 0 && c.ageDays <= RULES.maxAgeDays
+  const picks = all.filter(ok).sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, RULES.max)
+  // Few graduated coins are still trading after a few days. If the deck would be thin, top it up with the oldest coins past one day.
+  if (picks.length < RULES.fillTo) picks.push(...all.filter(c => base(c) && c.ageDays >= RULES.fillAgeDays && !picks.includes(c)).sort((a, b) => b.ageDays - a.ageDays).slice(0, RULES.fillTo - picks.length))
+  const hot = new Set(picks.map(c => c.mint))
   for (const c of found.values()) {
     const prev = pump.coins.get(c.mint)
     if (!hot.has(c.mint) && !prev) continue
