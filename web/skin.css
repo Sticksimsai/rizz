@@ -485,3 +485,13 @@ nav{margin-right:0}
 .lk{display:inline-flex;align-items:center;gap:6px;color:#ffdf2b;font-weight:600}.lk b{font:600 15px "Geist Mono",monospace}
 .ps{color:rgba(255,255,255,.5);font-size:12px}
 @media(max-width:560px){.agrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ac{padding:11px;border-radius:18px}.ac-n b{font-size:15px}.ac .pf{width:36px;height:36px}.ac-c,.ps{display:none}.ac .sch{display:none}}
+
+/* hero: copyable $RIZZ contract address */
+.hero .hca{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:10px;max-width:100%;margin-top:16px;padding:6px 14px 6px 6px;border-radius:99px;background:rgba(11,11,12,.08);border:1.5px solid rgba(11,11,12,.18);color:#0b0b0c;cursor:pointer;animation:fade .8s .8s both;transition:background .15s,border-color .15s}
+.hero .hca:hover{background:rgba(11,11,12,.14);border-color:#0b0b0c}
+.hero .hca:focus-visible{outline:2px solid #0b0b0c;outline-offset:2px}
+.hero .hca b{flex:none;font:700 13px/1 Geist,sans-serif;background:#0b0b0c;color:#ffde2e;border-radius:99px;padding:8px 12px}
+.hero .hca span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13.5px/1 "Geist Mono",monospace;letter-spacing:-.01em}
+.hero .hca svg{flex:none;opacity:.7}
+.hero .hca.ok{background:#0b0b0c;color:#ffde2e;border-color:#0b0b0c}
+@media(max-width:900px){.hero .hca{order:0;align-self:flex-start}}
