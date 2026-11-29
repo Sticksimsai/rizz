@@ -3,6 +3,10 @@ import { PublicKey } from '@solana/web3.js'
 import { Raydium } from '@raydium-io/raydium-sdk-v2'
 import { connection, PLATFORM_ID, ADMIN, getCpmmConfigs, getSolUsd } from './chain.js'
 import { buildBuy, buildSell, buildPoolSwap, buildLaunch, buildCreatePlatform, SOL } from '../shared/build.js'
+import { makePump } from '../shared/pump.js'
+import { PumpSdk } from './pumpsdk.js'
+const { buildPumpBuy, buildPumpSell } = makePump(PumpSdk)
+import { pump } from './pump.js'
 
 const SWAP_HOST = 'https://transaction-v1.raydium.io'
 export async function swapApi(path, body) {
@@ -67,6 +71,21 @@ export async function selftest(what, q = {}) {
     const r = await sdkFor(as)
     const b = await buildCreatePlatform(r, { owner: as, cpConfigId: q.cp || cfgs[0].id, name: 'Rizz', web: 'https://rizz.family', img: 'https://rizz.family/logo.svg' })
     return { ...res, adminSol: bal / 1e9, platformId: b.platformId, ...(await sim(b.transactions)) }
+  }
+  if (what === 'pump-buy' || what === 'pump-sell') {
+    const c = q.mint ? { mint: q.mint, poolId: null, symbol: '?' } : [...pump.coins.values()].find(x => x.hot)
+    if (!c) throw new Error('no Pump.fun runner listed yet')
+    res.coin = { mint: c.mint, symbol: c.symbol, mcUsd: c.mcUsd }
+    if (what === 'pump-buy') {
+      if (!rich) throw new Error('no funded payer')
+      const b = await buildPumpBuy(connection, { mint: c.mint, owner: rich, sol: 0.05 })
+      return { ...res, payer: rich, tokensRaw: b.tokensRaw, ...(await sim(b.transactions)) }
+    }
+    const h = await holderOf(c.mint, [c.poolId].filter(Boolean))
+    if (!h) throw new Error('no holder wallet found to simulate a sell')
+    res.holder = h
+    const b = await buildPumpSell(connection, { mint: c.mint, owner: h.owner, rawAmount: (BigInt(h.raw) / 10n).toString() })
+    return { ...res, payer: h.owner, solOutLamports: b.solOutLamports, ...(await sim(b.transactions)) }
   }
   if (what === 'buy' || what === 'sell') {
     if (!rich) throw new Error('no funded payer')

@@ -5,6 +5,7 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { selftest, swapApi } from './selftest.js'
+import { pump, pumpLoop, RULES as PUMP_RULES } from './pump.js'
 import { xLink } from '../shared/links.js'
 import { initDb, saveMeta, getMeta, saveCoin, listCoins, bumpSwipe, listSwipes } from './db.js'
 import {
@@ -178,8 +179,15 @@ app.get('/api/cpmm-configs', async (req, res) => {
   try { res.json(await getCpmmConfigs()) } catch (e) { res.status(502).json({ error: e.message }) }
 })
 
+// Pump.fun runners: preview only for now (?pump=1). Rizz's own coins are always listed.
+const pumpPub = c => ({ ...pub(c), src: 'pump', hot: !!c.hot })
+app.get('/api/pump', (req, res) => {
+  res.json({ rules: PUMP_RULES, updated: pump.updated, scanned: pump.scanned, error: pump.error,
+    coins: [...pump.coins.values()].map(c => ({ mint: c.mint, symbol: c.symbol, name: c.name, mcUsd: Math.round(c.mcUsd), volH1: Math.round(c.volH1 || 0), curve: +(c.curve || 0).toFixed(1), hot: !!c.hot, graduated: !!c.graduated, kline: (c.kline || []).length, trades: (c.trades || []).length })) })
+})
 app.get('/api/coins', (req, res) => {
   const list = [...state.coins.values()].filter(c => c.priceSol).map(pub)
+  if (req.query.pump === '1') list.push(...[...pump.coins.values()].filter(c => c.priceSol).map(pumpPub))
   res.json({ updated: state.updated, solUsd: state.solUsd, coins: list })
 })
 
@@ -291,3 +299,4 @@ app.listen(PORT, () => {
   if (!process.env.RPC_URL) console.warn('RPC_URL not set: using the public mainnet RPC, which is slow and rate limited')
 })
 loop(); setInterval(loop, 8000)
+pumpLoop(); setInterval(pumpLoop, 20_000)

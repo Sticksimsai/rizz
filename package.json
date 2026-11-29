@@ -13,6 +13,7 @@
     "start": "node server/index.js"
   },
   "dependencies": {
+    "@pump-fun/pump-sdk": "^4.3.1",
     "@raydium-io/raydium-sdk-v2": "^0.2.87-alpha",
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.98.4",

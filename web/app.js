@@ -57,7 +57,7 @@ function line(c){
 }
 const FILTERS=[['all','For you'],['new','New'],['running','Running'],['dips','Dips'],['grad','Migrated']];
 function deck(){
-  let d=coins.filter(c=>!seen.has(c.id));
+  let d=coins.filter(c=>!seen.has(c.id)&&(c.src!=='pump'||(c.hot&&!c.grad)));
   if(filter==='new')d=d.filter(c=>c.age<20).sort((a,b)=>a.age-b.age);
   else if(filter==='running')d=d.filter(c=>chg(c)>25).sort((a,b)=>chg(b)-chg(a));
   else if(filter==='dips')d=d.filter(c=>chg(c)<-15).sort((a,b)=>chg(a)-chg(b));
@@ -74,7 +74,7 @@ function ticket(c,k){
   <div class="cov"><div class="nmrow"><span class="pf"${c.img?'':` style="background:hsl(${c.hue} 55% 34%)"`}>${c.img?`<img src="${esc(c.img)}" alt="" draggable="false">`:esc((c.tick||c.name||'').slice(0,2))}</span><div class="nm"><div class="n1"><h2>${esc(c.name)}</h2><b class="tkr">$${esc(c.tick||'')}</b><span>${age(c.age)}</span></div>
   ${c.mint?`<button class="ca" type="button" data-ca="${esc(c.mint)}" aria-label="Copy contract address"><span>${esc(c.mint.slice(0,6))}…${esc(c.mint.slice(-6))}</span><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2.2"/><path d="M13 7V5.7A2.2 2.2 0 0 0 10.8 3.5H5.7A2.2 2.2 0 0 0 3.5 5.7v5.1A2.2 2.2 0 0 0 5.7 13H7"/></svg></button>`:c.mine?`<span class="ca off">Address is set at launch</span>`:''}</div></div>
   <div class="pxrow"><b data-mc="${c.id}">${fmt$(c.mc)}</b><span class="num ${cls(g)}" data-ch="${c.id}">${pct(g)}</span></div>
-  <div class="tags2"><span class="lv">${c.mine?'Your launch':c.grad?'Raydium pool':'Curve '+cu.toFixed(0)+'%'}</span><span>Dev ${c.dev}%</span><span>Top 10 ${c.top10}%</span>${c.live?`<span>Vol ${fmt$(c.volUsd||0)}</span>`:`<span>${c.holders} holder${c.holders===1?'':'s'}</span>`}</div></div>
+  <div class="tags2"><span class="lv">${c.mine?'Your launch':c.grad?(c.src==='pump'?'Graduated':'Raydium pool'):(c.src==='pump'?'Pump.fun · ':'')+'Curve '+cu.toFixed(0)+'%'}</span><span>Dev ${c.dev}%</span><span>Top 10 ${c.top10}%</span>${c.live?`<span>Vol ${fmt$(c.volUsd||0)}</span>`:`<span>${c.holders} holder${c.holders===1?'':'s'}</span>`}</div></div>
   <i class="glare"></i><span class="stamp b">BUY</span><span class="stamp p">PASS</span><span class="stamp s">SAVED</span></article>`;
 }
 function chartSVG(c,W,H){
@@ -110,7 +110,7 @@ function holdersSVG(c,W,H){
 }
 function aboutHTML(c){const cu=curveOf(c);
   return `<div class="about"><p>${esc(c.desc||'')}</p><div class="agrid"><div><small>Market cap</small><b>${fmt$(c.mc)}</b></div>${c.live?`<div><small>Raised</small><b>${(c.raised||0).toFixed(1)} SOL</b></div>`:`<div><small>Holders</small><b>${c.holders}</b></div>`}<div><small>Age</small><b>${age(c.age)}</b></div><div><small>Dev</small><b>${c.dev}%</b></div><div><small>Top 10</small><b>${c.top10}%</b></div><div><small>Trades</small><b>${c.trades.length}</b></div></div>
-  <div><small style="color:rgba(255,255,255,.6);font-size:13px">${c.grad?'Migrated to a Raydium pool':`Bonding curve ${cu.toFixed(0)}% to Raydium`}</small><div class="cbar" style="margin-top:6px"><i style="width:${cu}%"></i></div></div>
+  <div><small style="color:rgba(255,255,255,.6);font-size:13px">${c.src==='pump'?(c.grad?'Graduated from Pump.fun':`Pump.fun bonding curve ${cu.toFixed(0)}%`):c.grad?'Migrated to a Raydium pool':`Bonding curve ${cu.toFixed(0)}% to Raydium`}</small><div class="cbar" style="margin-top:6px"><i style="width:${cu}%"></i></div></div>
   ${c.live?`<div class="alinks"><span class="acp" data-copy="${esc(c.mint)}">${esc(short(c.mint))} · copy</span><span class="acp" data-href="https://solscan.io/token/${esc(c.mint)}">Solscan</span></div>`:''}</div>`}
 const ago=ms=>{const s=Math.max(0,Math.round(ms/1000));return s<60?s+'s ago':s<3600?Math.round(s/60)+'m ago':(s/3600).toFixed(1)+'h ago'};
 function tipHTML(c,t){const n=c.hist.length,at=c.hist[Math.max(0,Math.min(n-1,t.i))]||c.mc,ch=(c.mc/at-1)*100,buy=t.side==='b',su=CFG.solUsd||150;
@@ -537,6 +537,8 @@ function savePos(){if(!LIVE)return;try{localStorage.setItem(posKey(),JSON.string
 function loadPos(){if(!LIVE)return;pos.length=0;recent.length=0;watch.length=0;try{const j=JSON.parse(localStorage.getItem(posKey())||'{}');pos.push(...(j.pos||[]));recent.push(...(j.recent||[]));watch.push(...(j.watch||[]))}catch(e){}renderAll()}
 async function refreshBal(){if(!LIVE||!chain.address())return;try{bal=await chain.solBalance();renderHead()}catch(e){}}
 
+// Pump.fun runners are in preview: open the site once with ?pump=1 to switch them on in this browser, ?pump=0 to switch off
+const PUMP_ON=(()=>{try{const q=new URLSearchParams(location.search).get('pump');if(q==='1')localStorage.setItem('rizz.pump','1');if(q==='0')localStorage.removeItem('rizz.pump');return localStorage.getItem('rizz.pump')==='1'}catch(e){return false}})();
 function resample(a,n){if(a.length===n)return a;const o=[];for(let i=0;i<n;i++){const x=i/(n-1)*(a.length-1),l=Math.floor(x),h=Math.min(a.length-1,l+1),f=x-l;o.push(a[l]*(1-f)+a[h]*f)}return o}
 function mapCoin(a){
   const su=CFG.solUsd||150,sup=a.supply||1e9,mc=a.mcUsd||(a.priceSol||0)*sup*su;
@@ -547,12 +549,12 @@ function mapCoin(a){
   const trades=[...(a.trades||[])].sort((x,y)=>x.t-y.t).slice(-60).map(t=>({i:Math.max(0,Math.min(59,kI(t.t))),side:t.side,sol:+(+t.sol).toFixed(3),tr:t.owner,sig:t.sig,ts:t.t}));
   return {id:a.mint,mint:a.mint,poolId:a.poolId,name:a.name||a.symbol,tick:a.symbol,mc,hist,holders:0,dev:a.devPct??0,top10:a.top10Pct??0,
     age:Math.max(0,(Date.now()-(a.createdAt||Date.now()))/60000),vol:.02,hue:hashN(a.mint)%360,img:a.image||null,
-    mine:!!chain.address()&&a.creator===chain.address(),desc:a.description||'',grad:!!a.graduated,curve:a.curve,raised:a.raisedSol,
+    mine:!!chain.address()&&a.creator===chain.address(),desc:a.description||'',grad:!!a.graduated,curve:a.curve,raised:a.raisedSol,src:a.src||'rizz',hot:a.src==='pump'?!!a.hot:true,
     volUsd:a.volumeUsd,likes:a.likes||0,passes:a.passes||0,saves:a.saves||0,trades,sigs:trades.map(t=>t.sig),live:true,creator:a.creator,hl:(a.holders||[]).map(h=>({p:h.pct,tr:h.owner,dev:h.dev?1:0}))};
 }
 async function loadLive(){
   try{
-    const j=await (await fetch('/api/coins')).json();CFG.solUsd=j.solUsd||CFG.solUsd;
+    const j=await (await fetch('/api/coins'+(PUMP_ON?'?pump=1':''))).json();CFG.solUsd=j.solUsd||CFG.solUsd;
     const first=!liveLoaded;
     for(const a of j.coins||[]){const m=mapCoin(a),ex=byId(m.id);
       if(ex){const old=new Set(ex.sigs||[]);Object.assign(ex,m);if(!first)for(const t of m.trades)if(t.sig&&!old.has(t.sig))spawnFloat(ex,t)}
