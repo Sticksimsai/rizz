@@ -67,7 +67,8 @@ const UP='#2fd68a',DN='#ff6369';
 function ticket(c,k){
   const cu=curveOf(c),g=chg(c);
   return `<article class="tk ${k}" data-id="${c.id}"><div class="bars"><i></i><i></i><i></i></div><div class="pg"></div><div class="feed"></div>
-  <div class="cov"><div class="nmrow"><h2>${esc(c.name)}</h2><span>${age(c.age)}</span></div>
+  <div class="cov"><div class="nmrow"><span class="pf"${c.img?'':` style="background:hsl(${c.hue} 55% 34%)"`}>${c.img?`<img src="${esc(c.img)}" alt="" draggable="false">`:esc((c.tick||c.name||'').slice(0,2))}</span><div class="nm"><div class="n1"><h2>${esc(c.name)}</h2><b class="tkr">$${esc(c.tick||'')}</b><span>${age(c.age)}</span></div>
+  ${c.mint?`<button class="ca" type="button" data-ca="${esc(c.mint)}" aria-label="Copy contract address"><span>${esc(c.mint.slice(0,6))}…${esc(c.mint.slice(-6))}</span><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2.2"/><path d="M13 7V5.7A2.2 2.2 0 0 0 10.8 3.5H5.7A2.2 2.2 0 0 0 3.5 5.7v5.1A2.2 2.2 0 0 0 5.7 13H7"/></svg></button>`:c.mine?`<span class="ca off">Address is set at launch</span>`:''}</div></div>
   <div class="pxrow"><b data-mc="${c.id}">${fmt$(c.mc)}</b><span class="num ${cls(g)}" data-ch="${c.id}">${pct(g)}</span></div>
   <div class="tags2"><span class="lv">${c.mine?'Your launch':c.grad?'Raydium pool':'Curve '+cu.toFixed(0)+'%'}</span><span>Dev ${c.dev}%</span><span>Top 10 ${c.top10}%</span>${c.live?`<span>Vol ${fmt$(c.volUsd||0)}</span>`:`<span>${c.holders} holder${c.holders===1?'':'s'}</span>`}</div></div>
   <i class="glare"></i><span class="stamp b">BUY</span><span class="stamp p">PASS</span><span class="stamp s">SAVED</span></article>`;
@@ -84,7 +85,7 @@ function chartSVG(c,W,H){
     return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${py.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${cc}" stroke-width="1.5" stroke-opacity="${on?1:.55}"/><circle cx="${x.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="#0f0f12" stroke="${cc}" stroke-width="2"/>
     <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})">${on?`<circle r="${r+8}" fill="${cc}" opacity=".22"/>`:''}<circle r="${r+3.5}" cy="2.5" fill="#000" opacity=".4"/><circle r="${r+3.5}" fill="#0f0f12"/><circle r="${r+2}" fill="none" stroke="${cc}" stroke-width="2"/><image href="${avU(t.tr)}" x="${-r}" y="${-r}" width="${2*r}" height="${2*r}"/>
     <g transform="translate(${(r*.78).toFixed(1)} ${(r*.78).toFixed(1)})"><circle r="5.5" fill="${cc}" stroke="#0f0f12" stroke-width="1.5"/><path d="${t.side==='b'?'M-2.4 1.2 0-1.6 2.4 1.2':'M-2.4-1.2 0 1.6 2.4-1.2'}" fill="none" stroke="#04140c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g></g>`}).join('');
-  const img=c.img?`<image href="${esc(c.img)}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" opacity=".45"/>`:'';
+  const img='';
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".42"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient><radialGradient id="${id}r" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="hsl(${c.hue} 55% 22%)"/><stop offset="1" stop-color="#0f0f12"/></radialGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#${id}r)"/>${img}${grid}
   <path d="M${X(0)},${H} L${pts.join(' L')} L${lx},${H}Z" fill="url(#${id})"/>
@@ -181,7 +182,7 @@ function act(dir){hovT=null;
   setTimeout(()=>{renderStack();renderAll()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
 }
 let drag=null;const st=$('#stack');
-st.addEventListener('pointerdown',e=>{const c=e.target.closest('.tk.top');if(!c)return;if(e.pointerType==='mouse'&&hovT)setHov(c,null);drag={c,x:e.clientX,y:e.clientY,dx:0,dy:0};c.setPointerCapture(e.pointerId);c.style.transition='none'});
+st.addEventListener('pointerdown',e=>{if(e.target.closest('.ca'))return;const c=e.target.closest('.tk.top');if(!c)return;if(e.pointerType==='mouse'&&hovT)setHov(c,null);drag={c,x:e.clientX,y:e.clientY,dx:0,dy:0};c.setPointerCapture(e.pointerId);c.style.transition='none'});
 const HOV=matchMedia('(hover:hover)').matches;
 st.addEventListener('pointerleave',()=>{if(drag)return;const c=$('#stack .tk.top');if(!c)return;setHov(c,null);c.style.transition='transform .6s cubic-bezier(.34,1.56,.64,1)';c.style.transform='';const g=c.querySelector('.glare');if(g)g.style.opacity=0});
 st.addEventListener('pointermove',e=>{if(!drag){if(!HOV)return;const c=e.target.closest('.tk.top');if(!c)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
@@ -480,6 +481,8 @@ function go(v,mode='push'){if(v==='settings'||v==='results'){if(v==='settings')p
   {const path=v==='trade'?(coinPage&&mode!=='push'?'/coin/'+coinPage:'/'):'/'+v;if(mode==='push')coinPage=null;if(location.pathname!==path||location.hash)history[mode==='push'?'pushState':'replaceState'](null,'',path);document.title=TITLES[v]||'Rizz'}
   if(v==='positions')renderPos();if(v==='profile')renderProfile();if(v==='launch'){renderPrev();drawCurve()}if(v==='admin')renderAdmin();if(v==='trade'){bubKick();vKick()}$('main').scrollTop=0}
 addEventListener('popstate',()=>go(routeV(),'replace'));addEventListener('hashchange',()=>{if(location.hash)go(routeV(),'replace')});
+document.addEventListener('click',e=>{const b=e.target.closest('.ca[data-ca]');if(!b)return;e.preventDefault();e.stopPropagation();const v=b.dataset.ca,done=()=>{toast('Contract address copied');b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),1200)};
+  (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(done).catch(()=>{const t=document.createElement('textarea');t.value=v;document.body.append(t);t.select();try{document.execCommand('copy');done()}catch(_){toast(v)}t.remove()})},true);
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-go]');if(a&&!e.metaKey&&!e.ctrlKey){e.preventDefault();go(a.dataset.go)}});
 function tick(){
   if(!LIVE)for(const c of coins){c.mc=Math.max(800,c.mc*Math.exp(gauss()*c.vol+c.drift));c.hist.push(c.mc);c.hist.shift();c.age+=1/60;
