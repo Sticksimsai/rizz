@@ -336,3 +336,20 @@ nav{margin-right:auto}
 input.bad{box-shadow:inset 0 0 0 2px var(--dn)!important}
 .locked{display:flex;align-items:center;gap:8px;margin-top:6px;padding:0 16px;height:50px;border-radius:14px;background:transparent;border:1.5px dashed var(--line);color:var(--mute);font:500 14px "Geist Mono",monospace;white-space:nowrap;overflow:hidden}
 .locked span{overflow:hidden;text-overflow:ellipsis}
+
+/* hero headline: flipping ticker chip and rotating last line */
+.hero h1 .l2>span{white-space:nowrap}
+.tkc{display:inline-flex;align-items:center;gap:.16em;vertical-align:.1em;height:1.18em;padding:0 .3em 0 .26em;font-size:.6em;line-height:1;letter-spacing:-.02em;background:#0b0b0c;color:var(--brand);border-radius:.3em;transform:rotate(-2deg);overflow:hidden;white-space:nowrap;transition:width .45s var(--spring);box-shadow:.06em .08em 0 rgba(0,0,0,.18)}
+.tkc .dot{width:.2em;height:.2em;border-radius:50%;background:#2fd68a;flex:none;animation:tkDot 1.2s infinite}
+@keyframes tkDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+.tkt{display:inline-flex}
+.tkt b{display:inline-block;font-weight:inherit;animation:tkFlip .5s var(--spring) both;animation-delay:calc(var(--k)*38ms);transform-origin:50% 60%}
+@keyframes tkFlip{0%{transform:translateY(.7em) rotateX(-90deg);opacity:0}100%{transform:none;opacity:1}}
+.tkp{font:600 .42em "Geist Mono",monospace;font-style:normal;letter-spacing:0;padding:.3em .45em;border-radius:.5em;background:rgba(47,214,138,.16);color:#2fd68a;animation:tkFlip .5s .22s var(--spring) both}
+.tkp.dn{background:rgba(255,99,105,.16);color:#ff6369}.tkp:empty{display:none}
+.hero h1 .l3{position:relative}
+.hero h1 .l3>span.out{position:absolute;left:0;top:0;animation:lnOut .45s var(--ease) both}
+.hero h1 .l3>span.in{animation:lnUp .6s var(--ease) both;animation-delay:.05s}
+@keyframes lnOut{to{transform:translateY(-105%);opacity:0}}
+.hero p b{font-weight:600;color:#0b0b0c}
+@media(prefers-reduced-motion:reduce){.tkt b,.tkp,.tkc .dot,.hero h1 .l3>span{animation:none!important}}

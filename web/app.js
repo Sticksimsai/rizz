@@ -496,6 +496,16 @@ if(!LIVE){const c0=byId('c0');buy(c0,.25);$('#toasts').innerHTML='';pos[0].entry
 const c1=byId('c3');watch.push({cid:c1.id,at:c1.mc*1.12});seen.add('c0');seen.add('c3');swipes=4;
 recent.push({cid:'c5',sol:.5,r:1.6,why:'Take-profit',t:Date.now()-900000});if(!stats.closed)stats={closed:1,wins:1,net:.3,best:60};}
 tapeR();renderTop();renderStack();renderSets();go(routeV(),'replace');renderAll();
+// hero headline: tickers flip through a chip, the last line rotates
+(()=>{const tk=$('#hTk'),rot=$('#hRot');if(!tk||!rot||RM)return;const tt=tk.querySelector('.tkt'),tp=tk.querySelector('.tkp');
+  const LINES=['next coin.','one card.','exits set.','no tabs.','then chill.'];let i=0,j=0,n=0;
+  const pool=()=>{const live=coins.filter(c=>c.tick&&c.tick.length<=6);return live.length>=3?live.map(c=>[c.tick,chg(c)]):NAMES.filter(x=>x[1].length<=5).map(x=>[x[1],null])};
+  const flip=()=>{if(view!=='trade'||document.hidden)return;const p=pool(),[t,g]=p[i++%p.length];
+    tk.style.width=tk.offsetWidth+'px';tt.innerHTML=[...'$'+t].map((ch,k)=>`<b style="--k:${k}">${esc(ch)}</b>`).join('');
+    const np=tp.cloneNode();np.textContent=g==null||!isFinite(g)?'':pct(g);np.className='tkp'+(g<0?' dn':'');tp.replaceWith(np);
+    tk.style.width='auto';const w=tk.offsetWidth;tk.style.width=tk.dataset.w||w+'px';tk.offsetWidth;tk.style.width=w+'px';tk.dataset.w=w+'px';
+    if(++n%2===0){const old=tk.closest('h1').querySelector('.l3>span:not(.out)'),nw=document.createElement('span');nw.className='in';nw.textContent=LINES[++j%LINES.length];old.className='out';old.after(nw);setTimeout(()=>old.remove(),500)}};
+  setTimeout(()=>{flip();setInterval(flip,1700)},1500)})();
 setInterval(tick,1000);
 // ================= live mode: wallet, real launches and trades on Raydium LaunchLab =================
 var liveLoaded=false;
