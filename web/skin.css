@@ -353,3 +353,34 @@ input.bad{box-shadow:inset 0 0 0 2px var(--dn)!important}
 @keyframes lnOut{to{transform:translateY(-105%);opacity:0}}
 .hero p b{font-weight:600;color:#0b0b0c}
 @media(prefers-reduced-motion:reduce){.tkt b,.tkp,.tkc .dot,.hero h1 .l3>span{animation:none!important}}
+
+/* ---- responsive hero: how-it-works cards sit under the buttons, sized to the column ---- */
+.hero{align-items:start;padding-bottom:48px}
+.hl{padding-top:clamp(8px,3vw,44px);min-width:0}
+.hsteps{max-width:none;margin:clamp(28px,3.4vw,44px) 0 0;padding:0}
+.hband .steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,.9vw,12px)}
+.hband .step{padding:8px 8px 12px;border-radius:18px;row-gap:3px}
+.hband .step svg{border-radius:11px}
+.hband .step small{display:none}
+.hband .step h4{font-size:clamp(12px,1.12vw,15px);padding:6px 4px 0;line-height:1.1}
+.hband .step p{font-size:clamp(11px,.95vw,12.5px);line-height:1.38;padding:0 4px}
+.pwrap .phone{width:clamp(210px,23vw,300px)}
+.pwrap .chips{width:clamp(230px,25vw,330px)}
+.pwrap .vcap{width:clamp(240px,28vw,360px)}
+.vcap b{font-size:clamp(18px,1.9vw,24px)}
+@media(min-width:901px){.hband .step p{display:none}.hband .step{padding-bottom:11px}.hband .step h4{font-size:clamp(12px,1.15vw,16px)}}
+@media(max-width:900px){
+  .hero{padding-bottom:28px;gap:0}
+  .hl{display:contents}
+  .pwrap{margin-top:30px}.hsteps{margin-top:26px!important}
+  .hero h1,.hero .hl>p,.hero .ctas{order:0}
+  .pwrap{order:1}
+  .hsteps{order:2;margin:0 -16px;padding:0;min-width:0;width:calc(100% + 32px)}
+  .hband .steps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:0 16px 8px;scrollbar-width:none}
+  .hband .steps::-webkit-scrollbar{display:none}
+  .hband .step{flex:none;width:clamp(200px,44vw,280px);max-width:none;scroll-snap-align:center;padding:10px 10px 14px;border-radius:22px}
+  .hband .step h4{font-size:16px}.hband .step p{font-size:13.5px;display:block}
+  .pwrap .phone{width:min(290px,76vw)}.pwrap .chips{width:min(320px,86vw)}.pwrap .vcap{width:min(360px,90vw)}
+  .hero h1{margin-bottom:16px}.hero .hl>p{margin-bottom:18px}
+}
+@media(min-width:1700px){.hero{max-width:1440px}.hero h1{font-size:112px}}
