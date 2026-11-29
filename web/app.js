@@ -28,7 +28,7 @@ let S={...DEF},stats={closed:0,wins:0,net:0,best:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rizz.s')||'{}'));Object.assign(stats,JSON.parse(localStorage.getItem('rizz.st.'+(LIVE?'live':'practice'))||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('rizz.s',JSON.stringify(S));localStorage.setItem('rizz.st.'+(LIVE?'live':'practice'),JSON.stringify(stats))}catch(e){}};
 let pinned=null,bal=10,streak=0,swipes=0,checkin=false,filter='all',pseg='open',nid=0,view='trade';
-const coins=[],seen=new Set(),pos=[],watch=[],recent=[];
+const coins=[],seen=new Set(),pos=[],watch=[],recent=[],swiped=new Map();
 function mkCoin(o={}){
   const [name,tick]=o.name?[o.name,o.tick]:NAMES[nid%NAMES.length];
   const mc=o.mc||Math.round(4000+rnd()**2*50000);
@@ -128,9 +128,9 @@ function spawnFloat(c,t){if(RM||view!=='trade'||cpage!==0)return;const el=$('#st
   const d=document.createElement('div');d.className='fb '+t.side;d.innerHTML=`<img alt="" src="${avU(t.tr)}"><span>${esc(nameOf(t.tr))}</span><em>${t.side==='b'?'+':'−'}${t.sol} SOL</em>`;f.appendChild(d);setTimeout(()=>d.remove(),3900)}
 function renderStack(){
   const st=$('#stack');
-  if(swipes>=S.budget){st.innerHTML=`<div class="empty"><b>Done for today</b><p>${S.budget} of ${S.budget} cards used. Open trades keep running.</p></div>`}
+  if(swipes>=S.budget){st.innerHTML=`<div class="empty"><b>Done for today</b><p>${S.budget} of ${S.budget} cards used. Open trades keep running.</p>${swiped.size?'<div><button class="sm" data-swl>See swiped cards</button></div>':''}</div>`}
   else if(checkin){const pnl=pos.reduce((a,p)=>a+p.sol*(cur(p)-1),0);st.innerHTML=`<div class="empty"><b>Pause</b><p>${pos.length} open · <span class="num ${cls(pnl)}">${sol(pnl)} SOL</span></p><p>Still on plan?</p><div><button class="sm" id="goOn">Continue</button></div></div>`}
-  else{const d=deck();if(d[0]&&d[0].id!==lastTop){lastTop=d[0].id;cpage=0;renderStack.deal=1}st.innerHTML=d.length?d.slice(0,2).map((c,i)=>ticket(c,i?'n1':'top')).reverse().join(''):LIVE&&!coins.length&&!liveLoaded?`<div class="skel">Loading live coins…</div>`:LIVE&&!coins.length?`<div class="empty"><b>${liveLoaded?'No Rizz launches yet':'Loading coins'}</b><p>${liveLoaded?'Be the first to launch a coin on Rizz.':'Fetching live launches from Raydium.'}</p>${liveLoaded?'<div><button class="sm" data-go="launch">Launch a coin</button></div>':''}</div>`:`<div class="empty"><b>Nothing here</b><p>${LIVE?'You have seen every live coin in this filter. New launches show up here.':'No coins match this filter yet.'}</p></div>`;
+  else{const d=deck();if(d[0]&&d[0].id!==lastTop){lastTop=d[0].id;cpage=0;renderStack.deal=1}st.innerHTML=d.length?d.slice(0,2).map((c,i)=>ticket(c,i?'n1':'top')).reverse().join(''):LIVE&&!coins.length&&!liveLoaded?`<div class="skel">Loading live coins…</div>`:LIVE&&!coins.length?`<div class="empty"><b>${liveLoaded?'No Rizz launches yet':'Loading coins'}</b><p>${liveLoaded?'Be the first to launch a coin on Rizz.':'Fetching live launches from Raydium.'}</p>${liveLoaded?'<div><button class="sm" data-go="launch">Launch a coin</button></div>':''}</div>`:`<div class="empty"><b>Nothing here</b><p>${LIVE?'You have seen every live coin in this filter. New launches show up here.'+(swiped.size?'</p><div><button class="sm" data-swl>See swiped cards</button></div><p hidden>':''):'No coins match this filter yet.'}</p></div>`;
     st.querySelectorAll('.tk').forEach(el=>drawPage(el,byId(el.dataset.id),el.classList.contains('top')?cpage:0))}
   if(renderStack.deal){renderStack.deal=0;if(!RM)st.querySelector('.tk.top')?.animate([{transform:'translateY(14px) scale(.95)'},{transform:'none'}],{duration:480,easing:'cubic-bezier(.34,1.56,.64,1)'})}
   const ub=$('#bUndo');if(ub)ub.disabled=!passes.length||swipes>=S.budget;
@@ -176,7 +176,7 @@ function act(dir){hovT=null;
   const top=$('#stack .tk.top');if(!top)return;const c=byId(top.dataset.id);
   if(dir==='r'&&!buy(c,S.size)){top.style.transform='';return}
   if(dir==='u'){watch.unshift({cid:c.id,at:c.mc});savePos();toast(`${c.tick} added to watchlist`)}
-  seen.add(c.id);swipes++;if(pinned===c.id)pinned=null;if(dir==='l')passes.push(c.id);try{navigator.vibrate?.(dir==='r'?[12,40,12]:10)}catch(e){}
+  seen.add(c.id);swiped.delete(c.id);swiped.set(c.id,{d:dir,t:Date.now()});swipes++;if(pinned===c.id)pinned=null;if(dir==='l')passes.push(c.id);try{navigator.vibrate?.(dir==='r'?[12,40,12]:10)}catch(e){}
   top.style.transition='';top.querySelector('.stamp.'+({l:'p',r:'b',u:'s'})[dir]).style.opacity=1;top.style.transform=dir==='l'?'translateX(-130%) rotate(-16deg)':dir==='r'?'translateX(130%) rotate(16deg)':'translateY(-120%)';top.style.opacity='0';
   if(swipes%S.breakEvery===0&&swipes<S.budget)checkin=true;
   setTimeout(()=>{renderStack();renderAll()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
@@ -200,7 +200,7 @@ const end=e=>{if(!drag)return;const{c,dx,dy}=drag;drag=null;document.querySelect
     if(fx<.35||fx>.65){cpage=(cpage+(fx>.5?1:2))%3;c.querySelector('.feed').innerHTML='';drawPage(c,byId(c.dataset.id),cpage)}return}
   if(dx>90)act('r');else if(dx<-90)act('l');else if(dy<-90)act('u');else{c.style.transition='transform .55s cubic-bezier(.34,1.56,.64,1)';c.style.transform='';c.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0)}};
 st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
-$('#bUndo').onclick=()=>{const id=passes.pop();if(!id||swipes>=S.budget)return;seen.delete(id);swipes=Math.max(0,swipes-1);pinned=id;checkin=false;renderStack();renderAll();toast(`${byId(id).tick} is back on top`)};
+$('#bUndo').onclick=()=>{const id=passes.pop();if(!id||swipes>=S.budget)return;seen.delete(id);swiped.delete(id);swipes=Math.max(0,swipes-1);pinned=id;checkin=false;renderStack();renderAll();toast(`${byId(id).tick} is back on top`)};
 $('#bPass').onclick=()=>act('l');$('#bBuy').onclick=()=>act('r');$('#bSetup').onclick=()=>act('u');
 $('#wallet').onclick=()=>(!LIVE||chain.address())?go('profile'):openWallet();
 document.addEventListener('keydown',e=>{if(view!=='trade'||e.target.matches('input,textarea'))return;const k={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u'}[e.key];if(k){e.preventDefault();act(k)}
@@ -219,7 +219,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.id==='pConnect')openWallet();
   if(t.id==='pDisc')chain.disconnect();
   if(t.id==='limTune'){$('#wm').classList.remove('on');ptab='limits';go('profile')}
-  if(t.id==='newDay'){swipes=0;checkin=false;seen.clear();passes.length=0;renderStack();renderPace();toast('New day started',{type:'ok'})}
+  if(t.id==='newDay'){swipes=0;checkin=false;seen.clear();swiped.clear();passes.length=0;renderStack();renderPace();toast('New day started',{type:'ok'})}
   if(t.id==='resetBal'){bal=10;pos.length=0;stats={closed:0,wins:0,net:0,best:0};streak=0;save();renderAll();renderProfile();toast('Balance reset to 10 SOL',{type:'ok'})}
   if(t.dataset.k){pseg=t.dataset.k;document.querySelectorAll('#pseg button').forEach(b=>b.setAttribute('aria-pressed',b===t));renderPos()}
   if(t.dataset.tog){S[t.dataset.tog]=!S[t.dataset.tog];save();renderSets();renderTop();toast(S.tpOn||S.slOn?`Take-profit ${S.tpOn?'on':'off'} · stop-loss ${S.slOn?'on':'off'}`:'Auto-sell is off. New buys are held until you sell.')}
@@ -232,7 +232,8 @@ function posRow(p,now){const c=byId(p.cid);if(!c)return '';const g=(cur(p)-1)*10
   return `<div class="li">${ico(c)}<div><b>${esc(c.name)}</b><small class="num">${p.sol} SOL · ${exitTxt(p)}${left?` · locked ${Math.ceil(left/1000)}s`:''}</small><div class="rng${auto?'':' off'}" title="Stop-loss to take-profit"><u style="left:${(lo/(hi+lo)*100).toFixed(1)}%"></u><i style="left:${rp.toFixed(1)}%"></i></div></div><div class="r"><b class="num ${cls(g)}">${pct(g)}</b>${p.tp||p.sl?`<button class="sm hold" data-hold="${p.id}" aria-pressed="${!!p.hold}" title="Turn auto-sell off for this position">${p.hold?'Holding':'Hold'}</button>`:''}<button class="sm" data-sell="${p.id}" ${left?'disabled':''}>Sell</button></div></div>`}
 function renderPos(){
   const L=$('#plist'),now=Date.now();
-  if(pseg==='open')L.innerHTML=pos.length?pos.map(p=>posRow(p,now)).join(''):'<p class="note">No open positions.</p>';
+  if(pseg==='swiped')L.innerHTML=swRows();
+  else if(pseg==='open')L.innerHTML=pos.length?pos.map(p=>posRow(p,now)).join(''):'<p class="note">No open positions.</p>';
   else if(pseg==='watch')L.innerHTML=watch.length?watch.map(w=>{const c=byId(w.cid);if(!c)return '';const g=(c.mc/w.at-1)*100;
     return `<div class="li">${ico(c)}<div><b>${esc(c.name)}</b><small class="num">Saved ${fmt$(w.at)} · now ${fmt$(c.mc)}</small></div><div class="r"><b class="num ${cls(g)}">${pct(g)}</b><button class="sm" data-wb="${c.id}">Buy ${S.size}</button></div></div>`}).join(''):'<p class="note">Swipe up to save a coin for later.</p>';
   else L.innerHTML=histRows();
@@ -240,10 +241,14 @@ function renderPos(){
 function histRows(){return recent.length?recent.slice(0,40).map(x=>{const c=byId(x.cid),g=(x.r-1)*100;if(!c)return '';
     return `<div class="li">${ico(c)}<div><b>${esc(c.name)}</b><small>${x.why} · ${new Date(x.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div><div class="r"><b class="num ${cls(g)}">${pct(g)}</b><small class="num">${sol(x.sol*(x.r-1))} SOL</small></div></div>`}).join(''):'<p class="note">No closed trades.</p>';
 }
+function swRows(){const rows=[...swiped].reverse().map(([id,w])=>{const c=byId(id);if(!c)return '';const g=chg(c),L={r:['b','Bought'],l:['p','Passed'],u:['s','Saved']}[w.d];
+    return `<div class="li swr" data-view="${esc(id)}" role="button" tabindex="0">${ico(c)}<div><b>${esc(c.name)} <span class="mute">$${esc(c.tick)}</span></b><small class="num">${fmt$(c.mc)} · <span class="${cls(g)}">${pct(g)}</span></small></div><div class="r"><span class="sch ${L[0]}">${L[1]}</span></div></div>`}).join('');
+  return rows||'<p class="note">Cards you swipe show up here, so you can open them again.</p>'}
 function renderSide(){
   const now=Date.now(),pnl=pos.reduce((a,p)=>a+p.sol*(cur(p)-1),0),day=recent.reduce((a,x)=>a+x.sol*(x.r-1),0);
   $('#sum').innerHTML=`<div><small>Unrealised</small><b class="${cls(pnl)}">${sol(pnl)}</b></div><div><small>Realised</small><b class="${cls(day)}">${sol(day)}</b></div>`;
   $('#mini').innerHTML=pos.length?pos.map(p=>posRow(p,now)).join(''):'<p class="note">None. Swipe right to buy.</p>';
+  const sl=$('#swl');if(sl){sl.innerHTML=swRows();$('#swn').textContent=swiped.size?swiped.size:''}
 }
 const PRESETS={chill:['Chill','15 cards · 2 open · 0.1 SOL',{size:.1,tp:40,sl:20,lock:180,budget:15,maxOpen:2,breakEvery:5}],balanced:['Balanced','30 cards · 3 open · 0.25 SOL',{size:.25,tp:60,sl:25,lock:120,budget:30,maxOpen:3,breakEvery:8}],active:['Active','50 cards · 5 open · 0.25 SOL',{size:.25,tp:80,sl:30,lock:60,budget:50,maxOpen:5,breakEvery:10}]};
 const presetOf=()=>Object.keys(PRESETS).find(k=>Object.entries(PRESETS[k][2]).every(([a,b])=>S[a]===b))||'';
@@ -589,6 +594,13 @@ async function liveLaunch(v){
 }
 
 // ----- wallet modal
+function viewCard(id){const c=byId(id);if(!c)return;const w=swiped.get(id),p=pos.find(x=>x.cid===id),can=swipes<S.budget;
+  modal(`<div class="cvbox">${ticket(c,'')}</div><div class="cvact">${w?`<span class="sch ${({r:'b',l:'p',u:'s'})[w.d]}">${({r:'Bought',l:'Passed',u:'Saved'})[w.d]}</span>`:''}${p?`<button class="sm" data-sell="${p.id}">Sell</button>`:''}<button class="sm cta2" data-pin="${esc(id)}" ${can?'':'disabled'}>${can?'Put back on the deck':'Deck is done for today'}</button></div>`);
+  const el=$('#wm .tk');if(el)drawPage(el,c,0)}
+document.addEventListener('click',e=>{if(e.target.closest('.ca'))return;const v=e.target.closest('[data-view]');if(v){viewCard(v.dataset.view);return}
+  if(e.target.closest('[data-swl]')){const sl=$('#swl');if(sl&&sl.offsetParent)sl.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});else{pseg='swiped';document.querySelectorAll('#pseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==='swiped'));go('positions');renderPos()}return}
+  if(e.target.closest('#wm [data-pin],#wm [data-sell]'))$('#wm').classList.remove('on')});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.swr')){e.preventDefault();viewCard(e.target.dataset.view)}});
 function modal(html){const m=$('#wm');m.querySelector('.wmb').innerHTML=html+'<button class="sm" id="wmX" style="margin-top:14px">Close</button>';m.classList.add('on');$('#wmX').onclick=()=>m.classList.remove('on')}
 function openWallet(){
   if(!LIVE){modal(`<h3 class="ovh">Practice mode</h3><p class="mute">Switch to Live in the header to connect a wallet and trade with real SOL.</p>`);return}
