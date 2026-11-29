@@ -6,7 +6,7 @@ and daily limits stop rotation from coin to coin.
 
 ## How it works
 
-- **Launches** use Raydium LaunchLab: a bonding curve that migrates to a Raydium CPMM pool at 85 SOL raised.
+- **Launches** use Raydium LaunchLab: one fixed bonding curve that starts near $4K market cap and migrates to a Raydium CPMM pool near $40K (75.97% of supply sold; SOL target set from the SOL price at launch).
 - **Fees** (set once when the platform is created, on-chain):
   - Platform fee: 1% of every curve buy and sell, claimable by the admin wallet
   - Creator fee: 0.5% of every curve buy and sell, claimable by each coin's creator

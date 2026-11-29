@@ -407,7 +407,7 @@ nav button[aria-current=page]{background:none}
           <span class="stk l g big" data-s="1">BUY</span><span class="stk rt r big" data-s="1">PASS</span>
           <span class="stk l g" data-s="2">TP +60%</span><span class="stk rt k" data-s="2">No chart-watching</span>
           <span class="stk l k" data-s="3">30 / 30</span><span class="stk rt w" data-s="3">Done for today</span>
-          <span class="stk l g" data-s="4">+0.5% to you</span><span class="stk rt k" data-s="4">85 SOL to Raydium</span>
+          <span class="stk l g" data-s="4">+0.5% to you</span><span class="stk rt k" data-s="4">$40K to Raydium</span>
         </div>
         <div class="player" id="player">
       <div class="phone"><div class="screen">
@@ -421,7 +421,7 @@ nav button[aria-current=page]{background:none}
         <div class="sc" id="scM"><span class="vlabel">Today's deck</span><div class="vbig"><span id="mN">22</span><small> / 30</small></div><div class="mpips" id="mPips"></div>
           <span class="vlabel" style="margin-top:10px">Open trades</span><div class="mopen" id="mOpen"><i></i><i></i><i></i><b class="num" id="mO">1 / 3</b></div>
           <div class="mdone" id="mDone"><svg viewBox="0 0 40 44" width="40" height="44"><path id="mShk" d="M11 20v-7a9 9 0 0 1 18 0v7" fill="none" stroke="currentColor" stroke-width="4"/><rect x="5" y="19" width="30" height="24" rx="6" fill="currentColor"/></svg><b>Done for today</b><span>The deck is back tomorrow.</span></div></div>
-        <div class="sc" id="scL"><span class="vlabel">Your launch</span><div class="vh"><span class="ico" style="background:hsl(210 40% 92%);color:hsl(210 45% 30%)">HU</span><b>Quiet Hours</b></div><div class="vbig" id="lPct">0.0</div><span class="vlabel" style="margin-top:-6px">of 85 SOL raised on the curve</span>
+        <div class="sc" id="scL"><span class="vlabel">Your launch</span><div class="vh"><span class="ico" style="background:hsl(210 40% 92%);color:hsl(210 45% 30%)">HU</span><b>Quiet Hours</b></div><div class="vbig" id="lPct">$4.0K</div><span class="vlabel" style="margin-top:-6px">market cap, graduating at $40K</span>
           <svg class="vsvg" viewBox="0 0 260 210" aria-hidden="true"><path d="M18 190Q160 186 226 52" fill="none" stroke="var(--line)" stroke-width="3"/><path id="lc" d="M18 190Q160 186 226 52" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle id="lDot" r="6" fill="var(--up)"/><g id="lPool" transform="translate(226 52) scale(0)"><circle r="24" fill="var(--soft)" stroke="var(--ink)" stroke-width="2"/><circle r="9" fill="var(--ink)"/></g><text id="lPoolT" x="254" y="98" text-anchor="end" fill="var(--ink)" opacity="0">Raydium pool</text></svg>
           <p class="vstat" id="lStat">Bonding curve filling</p></div>
         <div class="finger" id="fing"></div><div class="vt" id="vt">Bought 0.25 SOL of GRVL · TP +60% · SL −25%</div>
@@ -455,8 +455,9 @@ nav button[aria-current=page]{background:none}
   </div>
   <div class="band">
     <div class="shd"><div><h3>The whole board</h3><p>Every coin, sized by market cap. Tap one to put it on top of your deck.</p></div>
-      <div class="seg" id="bseg" style="margin:0"><button data-bm="mc" aria-pressed="true">Market cap</button><button data-bm="ch" aria-pressed="false">Biggest movers</button></div></div>
-    <div class="bub" id="bub"><svg id="bubSvg" aria-label="Coin bubbles"></svg></div>
+      <div class="seg" id="bseg" style="margin:0"><button data-bm="mc" aria-pressed="true">Market cap</button><button data-bm="ch" aria-pressed="false">Biggest movers</button><button data-bm="cu" aria-pressed="false">Near graduation</button></div></div>
+    <div class="bub" id="bub"><svg id="bubSvg" aria-label="Coin bubbles"></svg><div class="btip" id="btip"></div></div>
+    <div class="bleg"><span><i class="lr"></i>Ring shows progress to Raydium</span><span><i class="lu"></i>Up</span><span><i class="ld"></i>Down</span><span>Bigger bubble, bigger value</span></div>
   </div>
   <div class="band">
     <div class="shd"><div><h3>Four rules,<br>no feed</h3><p>What replaces the endless scroll.</p></div></div>
@@ -482,26 +483,36 @@ nav button[aria-current=page]{background:none}
   </div></section>
   <section class="view" id="v-launch"><div class="lw">
     <div>
-      <h1 class="lh">Launch a coin</h1><p class="mute" style="margin:0 0 8px;max-width:34em">Starts on a Raydium LaunchLab bonding curve. When the curve fills, liquidity moves to a Raydium pool.</p>
+      <h1 class="lh">Launch a coin</h1><p class="mute" style="margin:0 0 8px;max-width:34em">Every coin gets the same Raydium LaunchLab curve: it starts at $4K market cap and moves to a Raydium pool at $40K.</p>
       <form id="lform">
-        <fieldset class="fs"><h4><span>01</span>Basics</h4>
-          <div class="two"><label>Name<input type="text" id="lName" maxlength="24" value="Quiet Hours" required></label><label>Ticker<input type="text" id="lTick" maxlength="8" value="HUSH" required></label></div>
-          <label>Description<textarea id="lDesc" maxlength="160">For people who trade three times a day, not three hundred.</textarea></label>
-          <label class="file"><span class="ico" id="lPv">+</span><span>Upload image<small class="mute" style="display:block;font-weight:400">Square, PNG or JPG</small></span><input type="file" id="lImg" accept="image/*" hidden></label></fieldset>
-        <fieldset class="fs"><h4><span>02</span>Links <em>optional</em></h4>
+        <fieldset class="fs"><h4>Coin</h4>
+          <div class="lcoin">
+            <label class="limg" id="lDrop"><span class="lpv" id="lPv"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>Add image</b><small>Square PNG, JPG, GIF or WEBP, up to 2 MB. Drop it here.</small><input type="file" id="lImg" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
+            <div class="lcf">
+              <label><span class="lrow">Name<i class="cnt" id="cName"></i></span><input type="text" id="lName" maxlength="24" value="Quiet Hours" required></label>
+              <label><span class="lrow">Ticker<i class="cnt" id="cTick"></i></span><span class="pre"><em>$</em><input type="text" id="lTick" maxlength="8" value="HUSH" required autocapitalize="characters"></span></label>
+            </div>
+          </div>
+          <label><span class="lrow">Description<i class="cnt" id="cDesc"></i></span><textarea id="lDesc" maxlength="160">For people who trade three times a day, not three hundred.</textarea></label></fieldset>
+        <fieldset class="fs"><h4>Links <em>optional</em></h4>
           <div class="three"><label>X<input type="text" id="lX" placeholder="@handle"></label><label>Telegram<input type="text" id="lTg" placeholder="t.me/…"></label><label>Website<input type="text" id="lWeb" placeholder="https://"></label></div></fieldset>
-        <fieldset class="fs"><h4><span>03</span>Curve</h4>
-          <div class="two"><label>Your first buy (SOL)<input type="number" id="lBuy" min="0" max="10" step="0.1" value="0.5"></label><label>Migrates at (SOL raised)<input type="number" id="lTarget" value="85" readonly title="Raydium LaunchLab default"></label></div>
-          <div><div class="fig"><svg id="curveSvg" aria-label="Bonding curve"></svg></div><div class="figl"><span>Price rises as SOL comes in</span><span id="curveTxt"></span></div></div></fieldset>
-        <button class="go" type="submit">Launch <span id="goTick">HUSH</span></button>
-        <p class="foot">Practice mode. Nothing is sent on-chain.</p>
+        <fieldset class="fs"><h4>Your first buy <em>optional</em></h4>
+          <div class="brow"><div class="bchips" id="bchips"><button type="button" data-buy="0">None</button><button type="button" data-buy="0.1">0.1</button><button type="button" data-buy="0.5">0.5</button><button type="button" data-buy="1">1</button><button type="button" data-buy="2">2</button></div>
+            <span class="pre suf"><input type="number" id="lBuy" min="0" max="20" step="0.05" value="0.5" aria-label="First buy in SOL"><em>SOL</em></span></div>
+          <p class="binfo" id="buyInfo"></p></fieldset>
+        <fieldset class="fs"><h4>Bonding curve <em>the same for every coin</em></h4>
+          <div class="cstats"><div><small>Starts at</small><b>$4K</b></div><div><small>Graduates at</small><b>$40K</b></div><div><small>SOL to fill</small><b id="cRaise">64</b></div><div><small>Supply</small><b>1B</b></div></div>
+          <div class="fig cfig"><svg id="curveSvg" aria-label="Bonding curve from $4K to $40K market cap"></svg></div>
+          <div class="figl"><span>Market cap rises as buyers put SOL in</span><span id="curveTxt"></span></div></fieldset>
+        <button class="go" type="submit">Launch $<span id="goTick">HUSH</span></button>
+        <p class="foot" id="lFoot"></p>
       </form>
     </div>
     <aside class="prev">
       <span class="vlabel">How it appears in the deck</span>
       <div id="lprev" class="prevbox"></div>
       <span class="vlabel" style="margin-top:8px">After launch</span>
-      <ol class="tl"><li><b>Live on the curve</b><span>Appears at the top of For you and New</span></li><li><b>Curve fills</b><span id="tlFill">At 85 SOL raised</span></li><li><b>Raydium pool</b><span>Liquidity migrates automatically</span></li></ol>
+      <ol class="tl"><li><b>Live on the curve</b><span>Appears at the top of For you and New</span></li><li><b>Curve fills</b><span id="tlFill">At $40K market cap</span></li><li><b>Raydium pool</b><span>Liquidity migrates automatically</span></li></ol>
     </aside>
   </div></section>
   <section class="view" id="v-docs"><div class="docs">
@@ -531,7 +542,7 @@ nav button[aria-current=page]{background:none}
         <ol><li>Open Launch and enter a name, ticker, description and image. Links are optional.</li><li>Choose an optional first buy. It is bought in the same transaction as the launch, so nobody can get in ahead of you.</li><li>Press Launch and approve once in your wallet.</li><li>Your coin appears at the top of the deck with a "Your launch" tag.</li></ol>
         <p>Every coin has a supply of 1 billion tokens with 6 decimals and starts on a Raydium LaunchLab bonding curve. The coin's image and details are hosted by Rizz.</p></section>
       <section id="d-grad"><h2>Graduation</h2>
-        <p>When buyers have put 85 SOL into the curve, the coin graduates: its liquidity moves to a Raydium pool automatically. 90% of the pool's liquidity tokens are burned and 10% are locked to Rizz. After graduation the coin trades on Raydium, and Rizz shows it under Migrated.</p></section>
+        <p>Every coin uses the same curve. It starts at about $4K market cap and graduates at about $40K, which takes roughly 64 SOL of buys at a $150 SOL price (the SOL target is set from the SOL price at launch). At that point its liquidity moves to a Raydium pool automatically. 90% of the pool's liquidity tokens are burned and 10% are locked to Rizz. After graduation the coin trades on Raydium, and Rizz shows it under Migrated.</p></section>
       <section id="d-wallet"><h2>Wallets and safety</h2>
         <ul><li>Rizz is non-custodial. Every launch, buy and sell is a transaction you approve in your own wallet.</li><li>Rizz will never ask for your seed phrase or private key.</li><li>Check the amounts in your wallet's approval screen before you confirm.</li><li>Positions, watchlist and limits are stored in this browser for the connected wallet. Your tokens are always in your wallet, whatever the app shows.</li></ul></section>
       <section id="d-practice"><h2>Practice mode</h2>

@@ -7,7 +7,8 @@ const hashN=x=>{let q=7;for(const ch of String(x))q=(q*31+ch.charCodeAt(0))%2147
 let seed=20261128;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const gauss=()=>Math.sqrt(-2*Math.log(rnd()||1e-9))*Math.cos(2*Math.PI*rnd());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const GRAD=72000;
+const GRAD=40000,START=4000,SELL=.7597;
+const raiseSol=()=>GRAD/(CFG.solUsd||150)/4.162,vB0=()=>raiseSol()/2.162,mcAfter=b=>START*((vB0()+b*.9825)/vB0())**2,shareOf=b=>1.4625*SELL*(b*.9825)/(vB0()+b*.9825)*100;
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TR=['slowhands','nochase','quietbuyer','lunchbreak','tp_or_bust','onecardaday','deskfrog','mintwatch','dawnbid','paperkite','lowfloat','sundaysol','ivyhodl','kitebird'];
 const svgU=x=>'data:image/svg+xml,'+encodeURIComponent(x);
@@ -29,7 +30,7 @@ let pinned=null,bal=10,streak=0,swipes=0,checkin=false,filter='all',pseg='open',
 const coins=[],seen=new Set(),pos=[],watch=[],recent=[];
 function mkCoin(o={}){
   const [name,tick]=o.name?[o.name,o.tick]:NAMES[nid%NAMES.length];
-  const mc=o.mc||Math.round(4000+rnd()**2*90000);
+  const mc=o.mc||Math.round(4000+rnd()**2*50000);
   const c={id:'c'+(nid++),name,tick,mc,hist:[],holders:o.holders||Math.round(40+rnd()*900),dev:o.dev??+(rnd()*9).toFixed(1),top10:o.top10??Math.round(12+rnd()*40),age:o.age??rnd()*90,vol:.012+rnd()*.03,drift:(rnd()-.45)*.004,hue:Math.round(rnd()*360),img:o.img||null,mine:!!o.mine};
   let m=mc;for(let i=0;i<80;i++){c.hist.unshift(m);m=m/Math.exp(gauss()*c.vol*1.6+c.drift)}
   c.trades=[];for(let i=0;i<9;i++)c.trades.push({i:Math.floor(8+rnd()*70),side:rnd()<.65?'b':'s',sol:+(.05+rnd()**2*1.8).toFixed(2),tr:Math.floor(rnd()*TR.length)});c.trades.sort((a,b)=>a.i-b.i);
@@ -267,20 +268,38 @@ const SETS=[['size','Buy size','Spent per right swipe','SOL',.05,2,.05],['tp','T
 function renderSets(){const se=$('#sets');if(!se)return;se.innerHTML=SETS.map(([k,l,d,u,mn,mx,s])=>`<div class="set"><label for="s-${k}">${l}<small>${d}</small></label><input type="range" id="s-${k}" data-s="${k}" min="${mn}" max="${mx}" step="${s}" value="${S[k]}"><output id="o-${k}">${S[k]}${u?' '+u:''}</output></div>`).join('')}
 document.addEventListener('input',e=>{const k=e.target.dataset?.s;if(!k)return;S[k]=+e.target.value;const u=SETS.find(s=>s[0]===k)[3];$('#o-'+k).textContent=S[k]+(u?' '+u:'');save();renderTop();renderPace();document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===presetOf()))});
 let limg=null;
-const lv=()=>({name:$('#lName').value.trim()||'Untitled',tick:$('#lTick').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')||'TICK',desc:$('#lDesc').value.trim(),buy:Math.max(0,+$('#lBuy').value||0),target:Math.max(20,+$('#lTarget').value||85),links:[['X',$('#lX').value.trim()],['Telegram',$('#lTg').value.trim()],['Website',$('#lWeb').value.trim()]].filter(x=>x[1])});
-function renderPrev(){const v=lv(),hist=Array.from({length:60},(_,i)=>4000*(1+(i>54?((i-54)/5)**2*Math.min(.6,v.buy/v.target*6):0)));
-  const pc={id:'pv',name:v.name,tick:v.tick,desc:v.desc,mc:hist[59],hist,age:0,dev:0,top10:100,holders:1,hue:210,img:limg,mine:true,grad:false,trades:v.buy>0?[{i:58,side:'b',sol:v.buy,tr:-1}]:[]};
+const lv=()=>({name:$('#lName').value.trim()||'Untitled',tick:$('#lTick').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')||'TICK',desc:$('#lDesc').value.trim(),buy:Math.max(0,Math.min(20,+$('#lBuy').value||0)),target:raiseSol(),links:[['X',$('#lX').value.trim()],['Telegram',$('#lTg').value.trim()],['Website',$('#lWeb').value.trim()]].filter(x=>x[1])});
+function renderPrev(){const v=lv(),mc1=mcAfter(v.buy),hist=Array.from({length:60},(_,i)=>START+(i>54?((i-54)/5)**2*(mc1-START):0));
+  const pc={id:'pv',name:v.name,tick:v.tick,desc:v.desc,mc:mc1,hist,age:0,dev:+shareOf(v.buy).toFixed(1),top10:v.buy>0?+shareOf(v.buy).toFixed(1):0,holders:v.buy>0?1:0,hue:210,img:limg,mine:true,grad:false,curve:Math.min(100,v.buy/v.target*100),trades:v.buy>0?[{i:58,side:'b',sol:v.buy,tr:-1}]:[]};
   $('#lprev').innerHTML=ticket(pc,'');drawPage($('#lprev .tk'),pc,0);
-  $('#goTick').textContent=v.tick;$('#tlFill').textContent=`At ${v.target} SOL raised`}
-$('#lImg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{limg=r.result;$('#lPv').innerHTML=`<img alt="" src="${esc(limg)}">`;renderPrev()};r.readAsDataURL(f)};
+  $('#goTick').textContent=v.tick;$('#tlFill').textContent=`At $40K market cap, about ${v.target.toFixed(0)} SOL of buys`;$('#cRaise').textContent='≈ '+v.target.toFixed(0);
+  $('#cName').textContent=`${$('#lName').value.length}/24`;$('#cTick').textContent=`${$('#lTick').value.length}/8`;$('#cDesc').textContent=`${$('#lDesc').value.length}/160`;
+  document.querySelectorAll('#bchips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.buy===v.buy));
+  $('#buyInfo').innerHTML=v.buy>0?`You get about <b>${shareOf(v.buy).toFixed(2)}%</b> of supply, bought in the same transaction as the launch so nobody gets in first. Market cap after: <b>${fmt$(mc1)}</b>.`:'No first buy. Your coin starts at $4K and anyone can buy first.';
+  $('#lFoot').textContent=LIVE?`You pay ${v.buy>0?v.buy+' SOL plus ':''}Solana network fees. Trades on the curve carry 1% platform, 0.5% creator (yours) and Raydium's fee.`:'Practice mode. Nothing is sent on-chain.'}
+function readImg(f){if(!f)return;if(!/^image\/(png|jpeg|gif|webp)$/.test(f.type)){toast('Use a PNG, JPG, GIF or WEBP image',{type:'err'});return}if(f.size>2e6){toast('Image must be under 2 MB',{type:'err'});return}
+  const r=new FileReader();r.onload=()=>{limg=r.result;$('#lPv').innerHTML=`<img alt="" src="${esc(limg)}">`;$('#lDrop').classList.add('has');$('#lDrop b').textContent='Change image';renderPrev()};r.readAsDataURL(f)}
+$('#lImg').onchange=e=>readImg(e.target.files[0]);
+{const dz=$('#lDrop');['dragenter','dragover'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.add('over')}));['dragleave','drop'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.remove('over')}));dz.addEventListener('drop',e=>readImg(e.dataTransfer.files[0]))}
+$('#lTick').addEventListener('input',e=>{const el=e.target,v=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v!==el.value)el.value=v});
+$('#bchips').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;$('#lBuy').value=b.dataset.buy;renderPrev();drawCurve()});
 $('#lform').addEventListener('input',()=>{renderPrev();drawCurve()});
 const cs=$('#curveSvg');
 function drawCurve(){
-  const W=cs.clientWidth,H=cs.clientHeight;if(!W)return;const{target:T,buy}=lv(),B=Math.min(buy,T),V0=30,m=16;
-  const y=x=>((V0+x)/V0)**2,ym=y(T),X=x=>m+x/T*(W-2*m),Y=v=>H-m-(v-1)/(ym-1)*(H-2*m);
+  const W=cs.clientWidth,H=cs.clientHeight;if(!W)return;const{target:T,buy}=lv(),B=Math.min(buy,T),V0=vB0(),mL=14,mR=58,mT=30,mB=30;
+  const y=x=>START*((V0+x)/V0)**2,X=x=>mL+x/T*(W-mL-mR),Y=v=>H-mB-(v-START)/(GRAD-START)*(H-mT-mB);
   const pts=n=>Array.from({length:41},(_,i)=>{const x=n*i/40;return `${X(x).toFixed(1)},${Y(y(x)).toFixed(1)}`});
-  cs.innerHTML=`<path d="M${X(0)},${H-m} L${pts(B).join(' L')} L${X(B)},${H-m}Z" fill="var(--up)" opacity=".18"/><polyline points="${pts(T).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(B)}" cy="${Y(y(B))}" r="4.5" fill="var(--up)"/><circle cx="${X(T)}" cy="${Y(ym)}" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(T)}" cy="${Y(ym)}" r="2.5" fill="var(--ink)"/>`;
-  $('#curveTxt').textContent=`Your buy ${B} SOL · pool at ${T} SOL`;
+  const grid=[10000,20000,30000].map(v=>`<line x1="${mL}" x2="${W-mR}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="2 5"/><text x="${W-mR+8}" y="${Y(v)+4}" fill="var(--mute)">$${v/1000}K</text>`).join('');
+  cs.innerHTML=`${grid}<line x1="${mL}" x2="${W-mR}" y1="${H-mB}" y2="${H-mB}" stroke="var(--line)"/>
+  <path d="M${X(0)},${H-mB} L${pts(T).join(' L')} L${X(T)},${H-mB}Z" fill="var(--ink)" opacity=".05"/>
+  ${B>0?`<path d="M${X(0)},${H-mB} L${pts(B).join(' L')} L${X(B)},${H-mB}Z" fill="var(--up)" opacity=".3"/>`:''}
+  <polyline points="${pts(T).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="${mL}" y="${H-10}" fill="var(--mute)">0 SOL, $4K start</text><text x="${W-mR}" y="${H-10}" text-anchor="end" fill="var(--mute)">${T.toFixed(0)} SOL</text>
+  <circle cx="${X(0)}" cy="${Y(START)}" r="4" fill="var(--ink)"/>
+  <circle cx="${X(T)}" cy="${Y(GRAD)}" r="9" fill="var(--brand)" stroke="var(--ink)" stroke-width="2"/><circle cx="${X(T)}" cy="${Y(GRAD)}" r="3" fill="var(--ink)"/>
+  <text x="${X(T)-14}" y="${Y(GRAD)+5}" text-anchor="end" fill="var(--ink)" font-weight="600">$40K, moves to Raydium</text>
+  ${B>0?`<line x1="${X(B)}" x2="${X(B)}" y1="${Y(y(B))}" y2="${H-mB}" stroke="var(--up)" stroke-dasharray="3 3"/><circle cx="${X(B)}" cy="${Y(y(B))}" r="6" fill="var(--up)" stroke="var(--bg)" stroke-width="2"/><text x="${Math.min(W-mR-90,X(B)+10)}" y="${Y(y(B))-14}" fill="var(--up)" font-weight="600">You, ${fmt$(y(B))}</text>`:''}`;
+  $('#curveTxt').textContent=`${T.toFixed(1)} SOL fills the curve at today's SOL price`;
 }
 const roC=new ResizeObserver(drawCurve);roC.observe(cs);
 $('#lform').addEventListener('submit',e=>{e.preventDefault();const v=lv();if(LIVE){liveLaunch(v);return}
@@ -289,7 +308,7 @@ $('#lform').addEventListener('submit',e=>{e.preventDefault();const v=lv();if(LIV
   const li=[...document.querySelectorAll('#ovl li')];let k=0;
   const nxt=()=>{if(k>0)li[k-1].className='ok';if(k<li.length){li[k].className='run';k++;setTimeout(nxt,RM?150:700)}else setTimeout(fin,RM?100:450)};
   const fin=()=>{$('#ov').classList.remove('on');
-    const c=mkCoin({name:v.name,tick:v.tick,mc:4200,age:0,holders:1,dev:0,top10:100,img:limg,mine:true});c.hist=Array(80).fill(4200);c.drift=.002;
+    const c=mkCoin({name:v.name,tick:v.tick,mc:mcAfter(v.buy),age:0,holders:1,dev:+shareOf(v.buy).toFixed(1),top10:+shareOf(v.buy).toFixed(1),img:limg,mine:true,desc:v.desc});c.hist=Array(80).fill(c.mc);c.drift=.002;
     if(v.buy>0&&bal>=v.buy){bal-=v.buy;pos.push({id:'p'+Date.now(),cid:c.id,sol:v.buy,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl})}
     filter='all';pinned=c.id;renderTop();renderStack();renderAll();go('trade');setTimeout(toDeck,50);toast(`${v.tick} is live on the curve`)};
   nxt()});
@@ -301,32 +320,41 @@ $('#vA .feed').innerHTML=[[2,'b','0.42'],[5,'b','1.10'],[9,'s','0.30']].map(([t,
 const vDraw=()=>VCS.forEach(c=>drawPage($('#'+c.id),c,0));const roVst=new ResizeObserver(vDraw);roVst.observe($('#vst'));
 const toDeck=()=>$('#deck').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 $('#ctaStart').onclick=toDeck;$('#ctaStart2').onclick=toDeck;
-const bs=$('#bubSvg'),nodes=new Map();let bmode='mc',bW=0,bH=0,bVis=false,bRaf=0;
-
+const bs=$('#bubSvg'),nodes=new Map();let bmode='mc',bW=0,bH=0,bVis=false,bRaf=0,bHov=null,bTipId=null;
 function bubTargets(){
   bW=bs.clientWidth;bH=bs.clientHeight;if(!bW)return;
-  const list=[...coins].sort((a,b)=>b.mc-a.mc).slice(0,bW<520?18:30);
-  const val=c=>bmode==='mc'?c.mc:(Math.abs(chg(c))+4)**1.3;
-  const tot=list.reduce((a,c)=>a+val(c),0),k=Math.sqrt(bW*bH*.52/(Math.PI*tot));
-  for(const c of list){let n=nodes.get(c.id);if(!n){n={id:c.id,x:bW/2+(rnd()-.5)*bW*.7,y:bH/2+(rnd()-.5)*bH*.7,vx:0,vy:0,r:4};nodes.set(c.id,n)}n.tr=Math.max(12,Math.sqrt(val(c))*k);n.keep=1}
+  const val=c=>bmode==='mc'?c.mc:bmode==='ch'?(Math.abs(chg(c))+4)**1.3:(curveOf(c)+6)**1.2;
+  const list=[...coins].sort((a,b)=>val(b)-val(a)).slice(0,bW<520?16:28);
+  const tot=list.reduce((a,c)=>a+val(c),0),k=Math.sqrt(bW*bH*.5/(Math.PI*tot)),rmax=Math.min(bH*.3,bW*.2);
+  for(const c of list){let n=nodes.get(c.id);if(!n){n={id:c.id,x:bW/2+(rnd()-.5)*bW*.8,y:bH/2+(rnd()-.5)*bH*.6,vx:0,vy:0,r:2};nodes.set(c.id,n)}n.tr=Math.max(bW<520?17:22,Math.min(rmax,Math.sqrt(val(c))*k));n.keep=1}
   for(const [id,n] of nodes){if(!n.keep)nodes.delete(id);else n.keep=0}
 }
 function bubStep(){
   const a=[...nodes.values()];
-  for(const n of a){n.r+=(n.tr-n.r)*.08;n.vx+=(bW/2-n.x)*.0009+(rnd()-.5)*.05;n.vy+=(bH/2-n.y)*.001+(rnd()-.5)*.05}
-  for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];let dx=q.x-p.x,dy=q.y-p.y;const d=Math.hypot(dx,dy)||1,m=p.r+q.r+3;if(d<m){const f=(m-d)/d*.5;dx*=f;dy*=f;p.x-=dx;p.y-=dy;q.x+=dx;q.y+=dy}}
-  for(const n of a){n.vx*=.88;n.vy*=.88;n.x=Math.max(n.r,Math.min(bW-n.r,n.x+n.vx));n.y=Math.max(n.r,Math.min(bH-n.r,n.y+n.vy))}
+  for(const n of a){n.r+=(n.tr-n.r)*.08;if(n.id===bHov){n.vx=n.vy=0;continue}n.vx+=(bW/2-n.x)*.00022+(rnd()-.5)*.04;n.vy+=(bH/2-n.y)*.0016+(rnd()-.5)*.04}
+  for(let pass=0;pass<3;pass++)for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];let dx=q.x-p.x,dy=q.y-p.y;const d=Math.hypot(dx,dy)||1,m=p.r+q.r+7;if(d<m){const f=(m-d)/d*.5,wp=p.id===bHov?0:q.id===bHov?2:1;dx*=f;dy*=f;p.x-=dx*wp;p.y-=dy*wp;q.x+=dx*(2-wp);q.y+=dy*(2-wp)}}
+  for(const n of a){n.vx*=.86;n.vy*=.86;n.x=Math.max(n.r+4,Math.min(bW-n.r-4,n.x+n.vx));n.y=Math.max(n.r+4,Math.min(bH-n.r-4,n.y+n.vy))}
 }
 function bubDraw(){
-  bs.innerHTML=[...nodes.values()].map(n=>{const c=byId(n.id),g=chg(c),col=g>=0?'var(--up)':'var(--dn)',op=Math.min(.42,.08+Math.abs(g)/250);
-    const lab=n.r>24?`<text y="${n.r>36?-2:5}">${esc(c.tick)}</text>${n.r>36?`<text class="m" y="15">${pct(g)}</text>`:''}`:'';
-    return `<g data-b="${n.id}" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})" style="cursor:pointer"><circle r="${n.r.toFixed(1)}" fill="${col}" fill-opacity="${op.toFixed(2)}" stroke="${col}" stroke-opacity=".6"/>${pinned===n.id?`<circle r="${(n.r+4).toFixed(1)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`:''}${lab}</g>`}).join('');
-}
+  const arr=[...nodes.values()].sort((a,b)=>(a.id===bHov)-(b.id===bHov));
+  bs.innerHTML='<defs><radialGradient id="bgl" cx=".3" cy=".22" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="bsh" cx=".5" cy=".5" r=".5"><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs>'+arr.map(n=>{const c=byId(n.id);if(!c)return '';
+    const g=chg(c),col=g>=0?'#2fd68a':'#ff6369',on=n.id===bHov,r=n.r*(on?1.07:1),op=Math.min(.62,.2+Math.abs(g)/110),cu=curveOf(c)/100,rr=Math.max(2,r-5),ci=6.2832*rr,fs=Math.max(10,Math.min(24,r*.3)),two=r>32;
+    const lab=r>18?`<text y="${(two?-fs*.12:fs*.36).toFixed(1)}" style="font:800 ${fs.toFixed(0)}px Archivo,sans-serif">${esc(c.tick)}</text>${two?`<text class="m" y="${(fs*.95).toFixed(1)}" style="font-size:${Math.max(11,fs*.7).toFixed(0)}px;fill:${col}">${pct(g)}</text>`:''}${r>64?`<text class="m" y="${(fs*1.95).toFixed(1)}" style="font-size:12px">${fmt$(c.mc)}</text>`:''}`:'';
+    return `<g transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})">${on?`<circle r="${(r+9).toFixed(1)}" fill="${col}" opacity=".16"/>`:''}<circle r="${r.toFixed(1)}" fill="#16161b"/><circle r="${r.toFixed(1)}" fill="${col}" fill-opacity="${op.toFixed(2)}"/><circle r="${r.toFixed(1)}" fill="url(#bsh)"/><circle r="${r.toFixed(1)}" fill="url(#bgl)"/>
+    <circle r="${rr.toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="3"/><circle r="${rr.toFixed(1)}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(ci*cu).toFixed(1)} ${ci.toFixed(1)}" transform="rotate(-90)"/>
+    ${pinned===n.id?`<circle r="${(r+5).toFixed(1)}" fill="none" stroke="#ffdf2b" stroke-width="2.5"/>`:''}${lab}</g>`}).join('');
+  const tip=$('#btip'),n=bHov&&nodes.get(bHov),c=n&&byId(bHov);
+  if(!c){tip.classList.remove('on');bTipId=null;return}
+  const g=chg(c);tip.innerHTML=`<b>${esc(c.name)} <span>$${esc(c.tick)}</span></b><dl><div><dt>Market cap</dt><dd>${fmt$(c.mc)}</dd></div><div><dt>Change</dt><dd class="${cls(g)}">${pct(g)}</dd></div><div><dt>Curve</dt><dd>${c.grad?'Raydium pool':curveOf(c).toFixed(0)+'%'}</dd></div><div><dt>Age</dt><dd>${age(c.age)}</dd></div></dl><small>${seen.has(c.id)?'Already seen today':'Click to put it on top of your deck'}</small>`;
+  const below=n.y-n.r-tip.offsetHeight-14<0;tip.style.left=Math.max(100,Math.min(bW-100,n.x))+'px';tip.style.top=(below?n.y+n.r+12:n.y-n.r-12)+'px';tip.style.transform=`translate(-50%,${below?'0':'-100%'})`;tip.classList.add('on');bTipId=bHov}
+const bubAt=e=>{const r=bs.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=1e9;for(const n of nodes.values()){const d=Math.hypot(n.x-x,n.y-y);if(d<n.r+3&&d<bd){bd=d;best=n.id}}return best};
+bs.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const h=bubAt(e);if(h!==bHov){bHov=h;bs.style.cursor=h?'pointer':'';if(RM||!bRaf)bubDraw()}});
+bs.addEventListener('pointerleave',()=>{if(bHov){bHov=null;if(RM||!bRaf)bubDraw()}});
 function bubLoop(){bubStep();bubStep();bubStep();bubDraw();bRaf=bVis&&view==='trade'?requestAnimationFrame(bubLoop):0}
 function bubKick(){if(RM){bubTargets();for(let i=0;i<220;i++)bubStep();bubDraw();return}if(!bRaf&&bVis&&view==='trade')bRaf=requestAnimationFrame(bubLoop)}
 const ioB=new IntersectionObserver(e=>{bVis=e[0].isIntersecting;bubKick()});ioB.observe($('#bub'));
 const roB=new ResizeObserver(()=>{bubTargets();if(RM)bubKick()});roB.observe(bs);
-bs.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-b]');if(!g)return;const c=byId(g.dataset.b);
+bs.addEventListener('pointerdown',e=>{const id=bubAt(e);if(!id)return;const c=byId(id);bHov=null;
   if(seen.has(c.id)){toast(`${c.tick} is already in your positions or history`);return}
   if(swipes>=S.budget){toast('Daily deck is used up.');return}
   pinned=c.id;checkin=false;renderStack();toDeck();toast(`${c.tick} is on top of your deck`)});
@@ -378,7 +406,7 @@ function vf(t){
   // 4 launch
   const l=t-19;$('#scL').style.opacity=sg(l,0,.3)*(1-sg(l,4.7,5));
   const q=ez(sg(l,.3,2.2)),pt=lc.getPointAtLength(q*lLen);lc.style.strokeDashoffset=lLen*(1-q);
-  const ld=$('#lDot');ld.setAttribute('cx',pt.x);ld.setAttribute('cy',pt.y);$('#lPct').textContent=(q*85).toFixed(1);
+  const ld=$('#lDot');ld.setAttribute('cx',pt.x);ld.setAttribute('cy',pt.y);$('#lPct').textContent='$'+(4*(1+2.162*q)**2).toFixed(1)+'K';
   const pool=ez(sg(l,2.2,2.7));$('#lPool').setAttribute('transform',`translate(226 52) scale(${pool})`);$('#lPoolT').setAttribute('opacity',pool);
   $('#lStat').textContent=l>2.9?`Your creator fees: ${(ez(sg(l,2.9,4.4))*.425).toFixed(3)} SOL`:l>2.2?'Migrated to a Raydium pool':'Bonding curve filling';
   document.querySelectorAll('#chips .chip').forEach((c,i)=>{const[a,b]=SC[i];c.querySelector('b').style.width=sg(t,a,b)*100+'%';c.classList.toggle('on',t>=a&&t<b)});
@@ -450,7 +478,7 @@ function tick(){
     if(!c.grad&&c.mc>=GRAD){c.grad=true;if(c.mine)toast(`${c.tick} migrated to a Raydium pool`)}
     if(rnd()<.02)c.holders+=Math.round(rnd()*6)}
   for(const p of [...pos]){const r=cur(p);if(r>=1+p.tp/100)close(p,'Take-profit');else if(r<=1-p.sl/100)close(p,'Stop-loss')}
-  if(!LIVE&&rnd()<.04)mkCoin({age:0,mc:3000+rnd()*3000,holders:Math.round(5+rnd()*30)});
+  if(!LIVE&&rnd()<.04)mkCoin({age:0,mc:4000+rnd()*1500,holders:Math.round(5+rnd()*30)});
   if(!drag&&view==='trade'){for(const c of deck().slice(0,2)){const m=document.querySelector(`[data-mc="${c.id}"]`);if(!m)continue;{const nt=fmt$(c.mc);if(m.textContent!==nt&&!RM&&c._pm)m.animate([{color:c.mc>c._pm?'#2fd68a':'#ff6369'},{color:'#fff'}],{duration:800});m.textContent=nt;c._pm=c.mc}const h=document.querySelector(`[data-ch="${c.id}"]`);h.textContent=pct(chg(c));h.className='num '+cls(chg(c))}
     const te=$('#stack .tk.top');if(te&&cpage===0){drawPage(te,byId(te.dataset.id),0);if(hovT)placeTip(te)}}
   if(view==='trade'&&!drag)renderQueue();bubTargets();if(RM&&bVis)bubKick();if(Date.now()%3000<1000)tapeR();renderAll();
@@ -529,7 +557,7 @@ async function liveLaunch(v){
     const r=await fetch('/api/metadata',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:v.name,symbol:v.tick,description:v.desc,twitter:$('#lX').value,telegram:$('#lTg').value,website:$('#lWeb').value,image:limg,creator:chain.address()})});
     const meta=await r.json();if(!r.ok)throw new Error(meta.error||'Upload failed');
     set(1);
-    const res=await chain.launch({platformId:CFG.platformId,name:v.name,symbol:v.tick,uri:meta.uri,buySol:v.buy},s=>{if(s==='sent')set(2)});
+    const res=await chain.launch({platformId:CFG.platformId,name:v.name,symbol:v.tick,uri:meta.uri,buySol:v.buy,solUsd:CFG.solUsd},s=>{if(s==='sent')set(2)});
     set(3);
     await fetch('/api/launched',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({metaId:meta.id,mint:res.mint,poolId:res.poolId,signature:res.sig,creator:chain.address()})});
     await loadLive();

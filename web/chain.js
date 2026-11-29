@@ -161,7 +161,12 @@ export async function sell({ mint, poolId }, rawAmount, slippageBps = 500, onSta
   return { sig }
 }
 
-export async function launch({ platformId, name, symbol, uri, buySol }, onStatus) {
+// The one Rizz curve: starts near $4K market cap and graduates near $40K.
+// A 10x price move on a constant-product curve fixes the share sold at 75.97%; the SOL target follows the SOL price.
+export const CURVE = { startMc: 4000, gradMc: 40000, sell: 0.7597 }
+export const raiseSol = solUsd => CURVE.gradMc / (solUsd || 150) / 4.162
+
+export async function launch({ platformId, name, symbol, uri, buySol, solUsd }, onStatus) {
   const r = await sdk()
   onStatus?.('build')
   const pair = Keypair.generate()
@@ -172,12 +177,14 @@ export async function launch({ platformId, name, symbol, uri, buySol }, onStatus
   if (!cfgAcc) throw new Error('LaunchLab config not found')
   const configInfo = LaunchpadConfig.decode(cfgAcc.data)
   const buy = Math.max(0, Number(buySol) || 0)
+  let raise = new BN(Math.round(raiseSol(solUsd) * 1e9))
+  if (configInfo.minFundRaisingB && raise.lt(configInfo.minFundRaisingB)) raise = configInfo.minFundRaisingB
   const { transactions, extInfo } = await r.launchpad.createLaunchpad({
     programId, mintA: pair.publicKey, decimals: 6, name, symbol, uri, migrateType: 'cpmm',
     configId, configInfo, mintBDecimals: 9, mintBProgram: TOKEN_PROGRAM_ID, skipCheckMintB: true, platformId: pid, platformFeeRate: await platformFeeRate(pid),
     txVersion: TxVersion.V0, slippage: new BN(500), buyAmount: new BN(Math.round(buy * 1e9)),
-    supply: LaunchpadPoolInitParam.supply, totalSellA: LaunchpadPoolInitParam.totalSellA,
-    totalFundRaisingB: LaunchpadPoolInitParam.totalFundRaisingB, totalLockedAmount: new BN(0), cliffPeriod: new BN(0), unlockPeriod: new BN(0),
+    supply: LaunchpadPoolInitParam.supply, totalSellA: new BN(Math.round(CURVE.sell * 1e9)).mul(new BN(1e6)),
+    totalFundRaisingB: raise, totalLockedAmount: new BN(0), cliffPeriod: new BN(0), unlockPeriod: new BN(0),
     createOnly: !(buy > 0), extraSigners: [pair], computeBudgetConfig: { units: 600000, microLamports: 150000 },
   })
   const sigs = await signSend(transactions, [pair], onStatus)
