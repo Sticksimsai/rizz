@@ -7,7 +7,9 @@ import { connection, getSolUsd } from './chain.js'
 import { WSOL } from '../shared/pump.js'
 
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana'
-export const RULES = { minMcUsd: 15_000, minVolH1Usd: 1_000, max: 12, keepMs: 6 * 3600e3 }
+// A Pump.fun curve runs from about $2K to about $30K market cap at today's SOL price, then the coin graduates to a pool.
+// Until graduated coins can be traded here, the bar for on-curve coins is $6K.
+export const RULES = { minMcUsd: 6_000, minVolH1Usd: 1_000, max: 12, keepMs: 6 * 3600e3 }
 const CURVE_TOKENS = 793_100_000e6 // tokens sold on a standard Pump.fun curve
 export const pump = { coins: new Map(), updated: 0, scanned: 0, error: null }
 
@@ -29,13 +31,15 @@ const num = v => Number(v) || 0
 
 async function scan() {
   const found = new Map()
-  for (const sort of ['h24_volume_usd_desc', 'h24_tx_count_desc']) for (const page of [1, 2]) {
-    const j = await gt(`/dexes/pump-fun/pools?page=${page}&sort=${sort}&include=base_token`).catch(e => { pump.error = e.message; return null })
+  const paths = [1, 2].map(p => `/trending_pools?duration=1h&page=${p}&include=base_token`)
+  for (const sort of ['h24_volume_usd_desc', 'h24_tx_count_desc']) for (const page of [1, 2]) paths.push(`/dexes/pump-fun/pools?page=${page}&sort=${sort}&include=base_token`)
+  for (const path of paths) {
+    const j = await gt(path).catch(e => { pump.error = e.message; return null })
     if (!j) continue
     const tok = new Map((j.included || []).filter(x => x.type === 'token').map(x => [x.id, x.attributes]))
     for (const p of j.data || []) {
       const a = p.attributes, base = tok.get(p.relationships?.base_token?.data?.id)
-      if (!base || p.relationships?.quote_token?.data?.id !== 'solana_' + WSOL) continue
+      if (!base || p.relationships?.dex?.data?.id !== 'pump-fun' || p.relationships?.quote_token?.data?.id !== 'solana_' + WSOL) continue
       found.set(base.address, {
         mint: base.address, poolId: a.address, name: base.name, symbol: base.symbol, image: base.image_url && !/missing/.test(base.image_url) ? base.image_url : '',
         createdAt: Date.parse(a.pool_created_at) || Date.now(), mcGt: num(a.fdv_usd), volH1: num(a.volume_usd?.h1), volumeUsd: num(a.volume_usd?.h24),
