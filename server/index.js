@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { selftest, swapApi } from './selftest.js'
 import { xLink } from '../shared/links.js'
-import { initDb, saveMeta, getMeta, saveCoin, listCoins } from './db.js'
+import { initDb, saveMeta, getMeta, saveCoin, listCoins, bumpSwipe, listSwipes } from './db.js'
 import {
   RPC_URL, PLATFORM_ID, ADMIN, PROGRAM, getPlatform, getLaunchConfig, discoverPools, tokenMeta, getCpmmConfigs, getSolUsd, readPools,
   apiMintList, apiTrades, apiKline, rpcTrades, topHolders, verifyPool,
@@ -29,7 +29,8 @@ const limit = (key, max, ms) => {
 const ip = req => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
 
 // ---------- live state
-const state = { coins: new Map(), updated: 0, solUsd: 150 }
+const state = { coins: new Map(), updated: 0, solUsd: 150, swipes: {} }
+const voted = new Map() // ip|mint|dir -> day, so one browser cannot stack a tally
 const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
 async function refreshList() {
@@ -132,6 +133,7 @@ const pub = c => ({
   priceSol: c.priceSol, mcUsd: c.mcUsd || c.apiMc || 0, curve: c.curve || 0, raisedSol: c.raisedSol, targetSol: c.targetSol,
   graduated: !!c.graduated, supply: c.supply, trades: c.trades || [], kline: c.kline || [],
   holders: c.holders || [], devPct: c.devPct ?? null, top10Pct: c.top10Pct ?? null, volumeUsd: c.volumeUsd || 0,
+  likes: state.swipes[c.mint]?.likes || 0, passes: state.swipes[c.mint]?.passes || 0, saves: state.swipes[c.mint]?.saves || 0,
 })
 
 // ---------- API
@@ -178,6 +180,23 @@ app.get('/api/cpmm-configs', async (req, res) => {
 app.get('/api/coins', (req, res) => {
   const list = [...state.coins.values()].filter(c => c.priceSol).map(pub)
   res.json({ updated: state.updated, solUsd: state.solUsd, coins: list })
+})
+
+// One tally per visitor, coin and direction per day. Likes are sent by the site after a buy confirms.
+app.post('/api/swipe', async (req, res) => {
+  const { mint, dir } = req.body || {}
+  if (!B58.test(mint || '') || !['r', 'l', 'u'].includes(dir) || !state.coins.has(mint)) return res.status(400).json({ error: 'bad request' })
+  if (limit('swipe:' + ip(req), 40, 60_000)) return res.status(429).json({ error: 'rate limited' })
+  const day = new Date().toISOString().slice(0, 10), key = `${ip(req)}|${mint}|${dir}`
+  if (voted.get(key) === day) return res.json({ ok: true, counted: false })
+  if (voted.size > 50_000) voted.clear()
+  voted.set(key, day)
+  try {
+    await bumpSwipe(mint, dir)
+    const r = (state.swipes[mint] ||= { likes: 0, passes: 0, saves: 0 })
+    r[{ r: 'likes', l: 'passes', u: 'saves' }[dir]]++
+    res.json({ ok: true, counted: true, ...r })
+  } catch (e) { res.status(500).json({ error: 'could not save' }) }
 })
 
 app.get('/api/coin/:mint', async (req, res) => {
@@ -265,6 +284,7 @@ app.use(express.static(path.join(root, 'dist'), { index: 'index.html', maxAge: '
 app.get(/^\/(?!api|m\/).*/, (req, res) => res.sendFile(path.join(root, 'dist', 'index.html')))
 
 await initDb()
+try { state.swipes = await listSwipes() } catch (e) { console.warn('swipes', e.message) }
 app.listen(PORT, () => {
   console.log(`rizz on ${BASE} platform=${PLATFORM_ID?.toBase58() || 'not set (ADMIN_WALLET missing)'}`)
   if (!process.env.RPC_URL) console.warn('RPC_URL not set: using the public mainnet RPC, which is slow and rate limited')

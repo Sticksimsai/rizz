@@ -25,6 +25,10 @@ export async function initDb() {
         pool_id text not null, meta_id text, creator text,
         name text, symbol text, signature text,
         created_at timestamptz default now()
+      );
+      create table if not exists swipes (
+        mint text primary key,
+        likes integer not null default 0, passes integer not null default 0, saves integer not null default 0
       );`)
     console.log('db: postgres')
   } else {
@@ -74,4 +78,26 @@ export async function listCoins() {
     return r.rows
   }
   return Object.values(mem.coins).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
+// ---- swipe tallies per coin (likes = right swipes that bought, passes = left, saves = up)
+const COL = { r: 'likes', l: 'passes', u: 'saves' }
+export async function bumpSwipe(mint, dir) {
+  const col = COL[dir]
+  if (!col) return
+  if (pool) {
+    await pool.query(`insert into swipes (mint, ${col}) values ($1, 1) on conflict (mint) do update set ${col} = swipes.${col} + 1`, [mint])
+  } else {
+    mem.swipes ||= {}
+    const r = (mem.swipes[mint] ||= { likes: 0, passes: 0, saves: 0 })
+    r[col]++
+    flush()
+  }
+}
+export async function listSwipes() {
+  if (pool) {
+    const r = await pool.query('select mint, likes, passes, saves from swipes')
+    return Object.fromEntries(r.rows.map(x => [x.mint, { likes: x.likes, passes: x.passes, saves: x.saves }]))
+  }
+  return mem.swipes || {}
 }
