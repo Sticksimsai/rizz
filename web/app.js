@@ -312,7 +312,7 @@ $('#lform').addEventListener('submit',e=>{e.preventDefault();const v=lv();if(LIV
     if(v.buy>0&&bal>=v.buy){bal-=v.buy;pos.push({id:'p'+Date.now(),cid:c.id,sol:v.buy,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl})}
     filter='all';pinned=c.id;renderTop();renderStack();renderAll();go('trade');setTimeout(toDeck,50);toast(`${v.tick} is live on the curve`)};
   nxt()});
-const mkV=(id,name,tick,hue,mc,up,seed)=>{let q=seed,y=1;const r=()=>(q=q*16807%2147483647)/2147483647,hist=[];for(let i=0;i<60;i++){y*=Math.exp((r()-.5)*.09+(up?.012:-.012));hist.push(mc/y)}hist.reverse();const c={id,name,tick,hue,mc,hist,age:[41,12,73][seed%3],dev:[1.2,6.8,2.4][seed%3],top10:[18,44,22][seed%3],holders:[312,88,640][seed%3],trades:[],grad:false,mine:false};
+const mkV=(id,name,tick,hue,mc,up,seed)=>{let q=seed,y=1;const r=()=>(q=q*16807%2147483647)/2147483647,hist=[];for(let i=0;i<60;i++){y*=Math.exp((r()-.5)*.09+(up?.012:-.012));hist.push(mc/y)}hist.reverse();const c={id,name,tick,hue,mc,hist,age:[41,12,73][seed%3],dev:[1.2,6.8,2.4][seed%3],top10:[18,44,22][seed%3],holders:[312,88,640][seed%3],trades:[],grad:false,mine:false,curve:[62,24,88][seed%3]};
   for(let i=0;i<7;i++)c.trades.push({i:6+Math.floor(r()*52),side:r()<.7==up?'b':'s',sol:+(.1+r()*1.2).toFixed(2),tr:Math.floor(r()*TR.length)});c.mc=hist[59];return c};
 const VCS=[mkV('vA','Gravel Cat','GRVL',28,41200,1,7),mkV('vB','Wet Frog','WETF',140,12800,0,11),mkV('vC','Night Snail','SNAIL',260,63000,1,13)];
 $('#vst').innerHTML=VCS.map((c,i)=>ticket(c,'').replace('<article class="tk ','<article style="z-index:'+(3-i)+'" id="'+c.id+'" class="tk ')).reverse().join('');

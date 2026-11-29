@@ -293,3 +293,14 @@ main{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
 .cfig{height:240px}.cfig text{font:500 13px Geist,sans-serif}
 .fs h4 em{font-size:13px}
 @media(max-width:600px){.lcoin{grid-template-columns:minmax(0,1fr)}.limg{min-height:130px}.cstats{grid-template-columns:repeat(2,minmax(0,1fr))}.bub{height:460px}}
+
+/* how-it-works cards inside the hero */
+.hsteps{max-width:1280px;margin:0 auto;padding:0 40px 48px}
+.hband .steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;--bg:#0b0b0c;--ink:#fff;--mute:#a3a3ab;--line:#2c2c33;--soft:#17171b;--up:#2fd68a;--dn:#ff6369;color:#fff}
+.hband .step{grid-template-columns:minmax(0,1fr);padding:12px 12px 18px;border-radius:24px;row-gap:6px;align-content:start;box-shadow:0 24px 40px -28px rgba(60,50,0,.7);transition:opacity .8s var(--ease),transform .5s var(--spring)}
+.hband .step:hover{transform:translateY(-6px) rotate(-.6deg)}
+.hband .step svg{grid-row:auto;border-radius:14px}
+.hband .step h4{align-self:start;font-size:19px;padding:8px 6px 0}
+.hband .step p{padding:0 6px;font-size:14px;line-height:1.45;color:var(--mute)}
+@media(max-width:1100px){.hband .steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.hsteps{padding:0 0 32px}.hband .steps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:0 16px 8px;scrollbar-width:none}.hband .step{flex:none;width:76vw;max-width:320px;scroll-snap-align:center}}
