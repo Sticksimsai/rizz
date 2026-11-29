@@ -10,6 +10,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: BASE_URL
+        value: https://rizz.family
       - key: ADMIN_WALLET
         value: F3fe6E9EQgS1iuZo6E1bYoj5AUc8mvsXudU97RHuVKtE
       # RPC_URL holds a private key, so it is set by hand in the Render dashboard
