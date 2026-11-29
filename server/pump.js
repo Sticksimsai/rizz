@@ -7,7 +7,7 @@ import { connection, getSolUsd } from './chain.js'
 import { WSOL } from '../shared/pump.js'
 
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana'
-export const RULES = { minMcUsd: 50_000, minAgeDays: 2, maxAgeDays: 30, minVol24Usd: 10_000, minLiquidityUsd: 10_000, max: 12, fillTo: 6, fillAgeDays: 1, keepMs: 6 * 3600e3 }
+export const RULES = { minMcUsd: 50_000, minAgeDays: 2, maxAgeDays: 30, minVol24Usd: 10_000, minLiquidityUsd: 10_000, max: 12, fillTo: 6, fillAgeDays: 1, minLiqShare: 0.008, keepMs: 6 * 3600e3 }
 const CURVE_TOKENS = 793_100_000e6 // tokens sold on a standard Pump.fun curve
 export const pump = { coins: new Map(), updated: 0, scanned: 0, error: null, dex: null }
 
@@ -60,8 +60,9 @@ async function scan() {
   if (found.size) pump.error = null
   const all = [...found.values()]
   pump.stats = { mc: all.filter(c => c.mcUsd >= RULES.minMcUsd).length, age: all.filter(c => c.ageDays >= RULES.minAgeDays && c.ageDays <= RULES.maxAgeDays).length, vol: all.filter(c => c.volumeUsd >= RULES.minVol24Usd).length, liq: all.filter(c => c.reserveUsd >= RULES.minLiquidityUsd).length, over1d: all.filter(c => c.ageDays >= 1).length }
-  const ok = c => c.mcUsd >= RULES.minMcUsd && c.ageDays >= RULES.minAgeDays && c.ageDays <= RULES.maxAgeDays && c.volumeUsd >= RULES.minVol24Usd && c.reserveUsd >= RULES.minLiquidityUsd && c.priceSol > 0
-  const base = c => c.mcUsd >= RULES.minMcUsd && c.volumeUsd >= RULES.minVol24Usd && c.reserveUsd >= RULES.minLiquidityUsd && c.priceSol > 0 && c.ageDays <= RULES.maxAgeDays
+  const real = c => c.mint.endsWith('pump') && c.reserveUsd >= c.mcUsd * RULES.minLiqShare
+  const base = c => real(c) && c.mcUsd >= RULES.minMcUsd && c.volumeUsd >= RULES.minVol24Usd && c.reserveUsd >= RULES.minLiquidityUsd && c.priceSol > 0 && c.ageDays <= RULES.maxAgeDays
+  const ok = c => base(c) && c.mcUsd >= RULES.minMcUsd && c.ageDays >= RULES.minAgeDays && c.ageDays <= RULES.maxAgeDays && c.volumeUsd >= RULES.minVol24Usd && c.reserveUsd >= RULES.minLiquidityUsd && c.priceSol > 0
   const picks = all.filter(ok).sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, RULES.max)
   // Few graduated coins are still trading after a few days. If the deck would be thin, top it up with the oldest coins past one day.
   if (picks.length < RULES.fillTo) picks.push(...all.filter(c => base(c) && c.ageDays >= RULES.fillAgeDays && !picks.includes(c)).sort((a, b) => b.ageDays - a.ageDays).slice(0, RULES.fillTo - picks.length))
@@ -74,7 +75,7 @@ async function scan() {
       website: 'https://pump.fun/coin/' + c.mint, hot: hot.has(c.mint), hotAt: hot.has(c.mint) ? now : prev?.hotAt || 0,
     })
   }
-  for (const [m, c] of pump.coins) { if (!found.has(m)) c.hot = false; if (now - (c.hotAt || 0) > RULES.keepMs) pump.coins.delete(m) }
+  for (const [m, c] of pump.coins) { if (!hot.has(m)) c.hot = false; if (now - (c.hotAt || 0) > RULES.keepMs) pump.coins.delete(m) }
   pump.updated = now
 }
 
