@@ -1,5 +1,7 @@
 # Rizz
 
+Live at https://rizz.family
+
 Swipe-to-trade memecoin launchpad on Solana, built as its own platform on Raydium LaunchLab.
 One coin at a time: swipe right to buy, left to pass, up to save. Every buy carries a take-profit and stop-loss,
 and daily limits stop rotation from coin to coin.
