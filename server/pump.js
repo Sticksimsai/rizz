@@ -11,10 +11,19 @@ export const RULES = { minMcUsd: 15_000, minVolH1Usd: 1_000, max: 12, keepMs: 6 
 const CURVE_TOKENS = 793_100_000e6 // tokens sold on a standard Pump.fun curve
 export const pump = { coins: new Map(), updated: 0, scanned: 0, error: null }
 
-async function gt(path) {
-  const r = await fetch(GT + path, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) })
-  if (!r.ok) throw new Error('geckoterminal ' + r.status)
-  return r.json()
+// The free API is rate limited per IP and Render's IPs are shared, so calls are spaced out and retried once.
+let gtAt = 0
+const wait = ms => new Promise(r => setTimeout(r, ms))
+async function gt(path, tries = 2) {
+  for (let i = 0; i < tries; i++) {
+    const gap = 2500 - (Date.now() - gtAt)
+    if (gap > 0) await wait(gap)
+    gtAt = Date.now()
+    const r = await fetch(GT + path, { headers: { accept: 'application/json', 'user-agent': 'rizz.family/1.0' }, signal: AbortSignal.timeout(12_000) })
+    if (r.ok) return r.json()
+    if (r.status !== 429 || i === tries - 1) throw new Error('geckoterminal ' + r.status)
+    await wait(9000)
+  }
 }
 const num = v => Number(v) || 0
 
@@ -35,6 +44,7 @@ async function scan() {
     }
   }
   pump.scanned = found.size
+  if (found.size) pump.error = null
   const cands = [...found.values()].filter(c => c.mcGt >= RULES.minMcUsd && c.volH1 >= RULES.minVolH1Usd && c.reserveUsd > 0)
     .sort((a, b) => b.volH1 - a.volH1).slice(0, RULES.max * 2)
   const keep = new Set([...cands.map(c => c.mint), ...pump.coins.keys()])
@@ -60,7 +70,7 @@ async function scan() {
     })
   })
   for (const [m, c] of pump.coins) if (Date.now() - (c.hotAt || 0) > RULES.keepMs) pump.coins.delete(m)
-  pump.updated = Date.now(); pump.error = null
+  pump.updated = Date.now()
 }
 
 async function activity(c) {
