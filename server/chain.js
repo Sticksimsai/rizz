@@ -50,6 +50,9 @@ export async function getLaunchConfig() {
   }
 }
 
+// on-chain text fields are fixed-size byte arrays padded with zeros
+const str = v => typeof v === 'string' ? v.replace(/\0+$/, '') : Buffer.from(v || []).toString('utf8').replace(/\0+$/, '')
+
 export async function getPlatform() {
   if (!PLATFORM_ID) return { configured: false }
   const acc = await connection.getAccountInfo(PLATFORM_ID)
@@ -57,7 +60,7 @@ export async function getPlatform() {
   if (acc) {
     const p = PlatformConfig.decode(acc.data)
     Object.assign(out, {
-      name: p.name, web: p.web, img: p.img,
+      name: str(p.name), web: str(p.web), img: str(p.img),
       feeRate: p.feeRate.toNumber(), creatorFeeRate: p.creatorFeeRate.toNumber(),
       platformScale: p.platformScale.toNumber(), burnScale: p.burnScale.toNumber(),
       claimWallet: p.platformClaimFeeWallet.toBase58(), cpConfigId: p.cpConfigId.toBase58(),
