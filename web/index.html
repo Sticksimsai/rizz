@@ -485,7 +485,7 @@ nav button[aria-current=page]{background:none}
   <section class="view" id="v-launch"><div class="lw">
     <div>
       <h1 class="lh">Launch a coin</h1><p class="mute" style="margin:0 0 8px;max-width:34em">Every coin gets the same Raydium LaunchLab curve: it starts at $4K market cap and moves to a Raydium pool at $40K.</p>
-      <p class="callout" id="lNote" hidden>Launches are not open yet. The Rizz platform account still has to be created on Raydium. <a href="#admin">Open Platform</a></p>
+      <p class="callout" id="lNote" hidden>Launches are not open yet. The Rizz platform account still has to be created on Raydium. <a href="/admin" data-go="admin">Open Platform</a></p>
       <form id="lform">
         <fieldset class="fs"><h4>Coin</h4>
           <div class="lcoin">
@@ -535,6 +535,7 @@ nav button[aria-current=page]{background:none}
         <tr><td>Daily cards</td><td>The deck ends after this many cards</td><td class="num">30</td></tr><tr><td>Max open</td><td>No new buys while this many trades are open</td><td class="num">3</td></tr><tr><td>Hold lock</td><td>Manual selling unlocks after this long</td><td class="num">120 s</td></tr><tr><td>Pause</td><td>A check-in card appears after this many cards</td><td class="num">8</td></tr><tr><td>Buy size</td><td>SOL spent per right swipe</td><td class="num">0.25</td></tr></tbody></table></div></section>
       <section id="d-exits"><h2>Take-profit and stop-loss</h2>
         <p>Every buy records a take-profit and a stop-loss from your Profile settings (defaults: +60% and −25%). While Rizz is open it watches your positions, and when a level is reached it asks your wallet to approve the sell.</p>
+        <p><b>Prefer to hold?</b> Both are optional. Switch take-profit or stop-loss off in Profile, under Limits, and new buys are simply held until you sell. On the Positions page, Hold turns auto-sell off for one position.</p>
         <p class="callout">Rizz never holds your keys, so it cannot sell for you while the app is closed, and each sell needs your approval. Treat the levels as prompts, not guaranteed orders. Fast moves can fill well past your level.</p></section>
       <section id="d-fees"><h2>Fees</h2>
         <div class="scroll"><table><thead><tr><th>Fee</th><th>Rate</th><th>Goes to</th></tr></thead><tbody>

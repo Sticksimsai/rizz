@@ -4,6 +4,7 @@ import express from 'express'
 import crypto from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { selftest, swapApi } from './selftest.js'
 import { initDb, saveMeta, getMeta, saveCoin, listCoins } from './db.js'
 import {
   RPC_URL, PLATFORM_ID, ADMIN, PROGRAM, getPlatform, getLaunchConfig, getCpmmConfigs, getSolUsd, readPools,
@@ -118,6 +119,22 @@ app.get('/api/config', async (req, res) => {
     platformId: PLATFORM_ID?.toBase58() || null, admin: ADMIN?.toBase58() || null, programId: PROGRAM.toBase58(),
     network: 'mainnet', solUsd: state.solUsd, base: BASE,
   })
+})
+
+// Raydium trade API passthrough, used for coins that have graduated to a pool
+app.get('/api/swap/compute/swap-base-in', async (req, res) => {
+  if (limit('swap:' + ip(req), 60, 60_000)) return res.status(429).json({ error: 'rate limited' })
+  try { res.json(await swapApi('/compute/swap-base-in?' + new URLSearchParams(req.query))) } catch (e) { res.status(502).json({ success: false, msg: e.message }) }
+})
+app.post('/api/swap/transaction/swap-base-in', async (req, res) => {
+  if (limit('swap:' + ip(req), 60, 60_000)) return res.status(429).json({ error: 'rate limited' })
+  try { res.json(await swapApi('/transaction/swap-base-in', req.body)) } catch (e) { res.status(502).json({ success: false, msg: e.message }) }
+})
+
+// Simulates the site's real transactions on mainnet. Read-only: nothing is signed or sent.
+app.get('/api/selftest/:what', async (req, res) => {
+  if (limit('selftest', 12, 60_000)) return res.status(429).json({ error: 'rate limited' })
+  try { res.json(await selftest(req.params.what, req.query)) } catch (e) { res.status(500).json({ ok: false, error: e.message, stack: String(e.stack || '').split('\n').slice(0, 4) }) }
 })
 
 app.get('/api/launch-config', async (req, res) => {

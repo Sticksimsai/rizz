@@ -316,3 +316,14 @@ main{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
 nav{margin-right:auto}
 @media(max-width:900px){.logo{margin-right:auto!important}}
 #lNote a{color:inherit;font-weight:600}
+
+/* auto-sell switches */
+.set:has(.tog){grid-template-columns:minmax(0,1fr) 44px 180px 70px}
+.tog{width:44px;height:26px;border-radius:99px;border:0;background:var(--line);position:relative;cursor:pointer;padding:0;transition:background .2s}
+.tog i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.tog[aria-checked=true]{background:#0b0b0c}.tog[aria-checked=true] i{transform:translateX(18px);background:#ffdf2b}
+.set.off input{opacity:.35}.set.off output{color:var(--mute)}
+.rng.off{opacity:.3}
+.sm.hold[aria-pressed=true]{background:#0b0b0c;color:#ffdf2b;border-color:#0b0b0c}
+.li .r{gap:6px}
+@media(max-width:900px){.set:has(.tog){grid-template-columns:minmax(0,1fr) 44px 64px}.set:has(.tog) input{grid-column:1/-1;grid-row:2}}

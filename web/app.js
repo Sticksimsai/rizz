@@ -22,7 +22,7 @@ const avU=i=>typeof i==='string'?(i===chain.address()?YOU:addrAv(i)):(i==null||i
 const nameOf=i=>typeof i==='string'?(i===chain.address()?'You':i.slice(0,4)+'…'+i.slice(-4)):(i==null||i<0)?'You':TR[i%TR.length];
 const DESCS=['A cat that only eats gravel. Community runs the memes, dev holds a sliver.','Burns slowly, like a candle. No roadmap, just a wick.','Breakfast, but make it a coin.','A duck made of pebbles. Do not ask.','Damp, determined, green.','A lamp with opinions.','Soup season, all year.','Slow and sticky, like the trade it wants you to make.','Lives in clouds, climbs everything.','Theories about beans, mostly wrong.','Stirs the pot.','The smallest whale you have ever seen.','Taxes owls. Owls do not pay.','Easy listening for hard markets.','A garnish with ambitions.','Boils over sometimes.','Permanently unimpressed.','Orbits the dog park.'];
 const NAMES=[["Gravel Cat","GRVL"],["Moonwick","WICK"],["Sir Toast","TOAST"],["Pebble Duck","PBDK"],["Wet Frog","WETF"],["Lampy","LAMP"],["Gumbo","GUMBO"],["Night Snail","SNAIL"],["Cloud Goat","CGOAT"],["Bean Theory","BEAN"],["Mr Spoon","SPOON"],["Tiny Whale","TWHL"],["Owl Tax","OWLT"],["Soft Rock","SROCK"],["Parsley","PARS"],["Kettle","KTL"],["Glum Bear","GLUM"],["Orbit Pug","OPUG"]];
-const DEF={size:.25,tp:60,sl:25,lock:120,budget:30,maxOpen:3,breakEvery:8};
+const DEF={size:.25,tp:60,sl:25,tpOn:true,slOn:true,lock:120,budget:30,maxOpen:3,breakEvery:8};
 let S={...DEF},stats={closed:0,wins:0,net:0,best:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rizz.s')||'{}'));Object.assign(stats,JSON.parse(localStorage.getItem('rizz.st.'+(LIVE?'live':'practice'))||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('rizz.s',JSON.stringify(S));localStorage.setItem('rizz.st.'+(LIVE?'live':'practice'),JSON.stringify(stats))}catch(e){}};
@@ -159,8 +159,8 @@ function buy(c,amt){
   if(pos.length>=S.maxOpen){toast(`Limit reached: ${S.maxOpen} open positions.`);return false}
   if(LIVE){if(!chain.address()){openWallet();return false}if(bal<amt+.01){toast('Not enough SOL in your wallet for that size.');return false}liveBuy(c,amt);return true}
   if(bal<amt){toast('Insufficient balance.');return false}
-  bal-=amt;pos.push({id:'p'+Date.now()+Math.random(),cid:c.id,sol:amt,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl});c.trades.push({i:c.hist.length-1,side:'b',sol:amt,tr:-1});
-  toast(`Bought ${amt} SOL ${c.tick} · TP +${S.tp}% · SL −${S.sl}%`,{type:'ok'});matchFx('BOUGHT');return true;
+  bal-=amt;pos.push({id:'p'+Date.now()+Math.random(),cid:c.id,sol:amt,entry:c.mc,t0:Date.now(),tp:S.tpOn?S.tp:0,sl:S.slOn?S.sl:0});c.trades.push({i:c.hist.length-1,side:'b',sol:amt,tr:-1});
+  toast(`Bought ${amt} SOL ${c.tick} · ${exitTxt({tp:S.tpOn?S.tp:0,sl:S.slOn?S.sl:0})}`,{type:'ok'});matchFx('BOUGHT');return true;
 }
 function close(p,why){
   if(LIVE){liveSell(p,why);return}
@@ -220,11 +220,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.id==='newDay'){swipes=0;checkin=false;seen.clear();passes.length=0;renderStack();renderPace();toast('New day started',{type:'ok'})}
   if(t.id==='resetBal'){bal=10;pos.length=0;stats={closed:0,wins:0,net:0,best:0};streak=0;save();renderAll();renderProfile();toast('Balance reset to 10 SOL',{type:'ok'})}
   if(t.dataset.k){pseg=t.dataset.k;document.querySelectorAll('#pseg button').forEach(b=>b.setAttribute('aria-pressed',b===t));renderPos()}
+  if(t.dataset.tog){S[t.dataset.tog]=!S[t.dataset.tog];save();renderSets();renderTop();toast(S.tpOn||S.slOn?`Take-profit ${S.tpOn?'on':'off'} · stop-loss ${S.slOn?'on':'off'}`:'Auto-sell is off. New buys are held until you sell.')}
+  if(t.dataset.hold){const p=pos.find(x=>x.id===t.dataset.hold);if(p){p.hold=!p.hold;savePos();toast(p.hold?'Holding. Auto-sell is off for this position.':'Auto-sell is back on for this position.');renderAll()}}
   if(t.dataset.sell){const p=pos.find(x=>x.id===t.dataset.sell);if(p){close(p,'Sold');renderAll()}}
   if(t.dataset.wb){const c=byId(t.dataset.wb);if(c&&buy(c,S.size)){watch.splice(watch.findIndex(w=>w.cid===c.id),1);savePos();renderAll()}}
 });
-function posRow(p,now){const c=byId(p.cid);if(!c)return '';const g=(cur(p)-1)*100,left=Math.max(0,S.lock*1000-(now-p.t0)),rp=Math.max(0,Math.min(100,(g+p.sl)/(p.tp+p.sl)*100));
-  return `<div class="li">${ico(c)}<div><b>${esc(c.name)}</b><small class="num">${p.sol} SOL · TP +${p.tp}% · SL −${p.sl}%${left?` · locked ${Math.ceil(left/1000)}s`:''}</small><div class="rng" title="Stop-loss to take-profit"><u style="left:${(p.sl/(p.tp+p.sl)*100).toFixed(1)}%"></u><i style="left:${rp.toFixed(1)}%"></i></div></div><div class="r"><b class="num ${cls(g)}">${pct(g)}</b><button class="sm" data-sell="${p.id}" ${left?'disabled':''}>Sell</button></div></div>`}
+const exitTxt=p=>p.hold?'Holding, auto-sell off':`TP ${p.tp?'+'+p.tp+'%':'off'} · SL ${p.sl?'−'+p.sl+'%':'off'}`;
+function posRow(p,now){const c=byId(p.cid);if(!c)return '';const g=(cur(p)-1)*100,left=Math.max(0,S.lock*1000-(now-p.t0)),hi=p.tp||100,lo=p.sl||50,rp=Math.max(0,Math.min(100,(g+lo)/(hi+lo)*100)),auto=!p.hold&&(p.tp||p.sl);
+  return `<div class="li">${ico(c)}<div><b>${esc(c.name)}</b><small class="num">${p.sol} SOL · ${exitTxt(p)}${left?` · locked ${Math.ceil(left/1000)}s`:''}</small><div class="rng${auto?'':' off'}" title="Stop-loss to take-profit"><u style="left:${(lo/(hi+lo)*100).toFixed(1)}%"></u><i style="left:${rp.toFixed(1)}%"></i></div></div><div class="r"><b class="num ${cls(g)}">${pct(g)}</b>${p.tp||p.sl?`<button class="sm hold" data-hold="${p.id}" aria-pressed="${!!p.hold}" title="Turn auto-sell off for this position">${p.hold?'Holding':'Hold'}</button>`:''}<button class="sm" data-sell="${p.id}" ${left?'disabled':''}>Sell</button></div></div>`}
 function renderPos(){
   const L=$('#plist'),now=Date.now();
   if(pseg==='open')L.innerHTML=pos.length?pos.map(p=>posRow(p,now)).join(''):'<p class="note">No open positions.</p>';
@@ -265,8 +268,9 @@ function renderProfile(){const el=$('#profBody');if(!el)return;const a=chain.add
     <div class="seg" id="ptabs">${[['activity','Activity'],['launches','Launches'],['limits','Limits'],['fees','Fees']].map(([k,l])=>`<button data-ptab="${k}">${l}</button>`).join('')}</div><div id="ptab"></div>`;
   renderProfKpis();drawPnl();renderPtab()}
 const SETS=[['size','Buy size','Spent per right swipe','SOL',.05,2,.05],['tp','Take-profit','Auto-sell when up','%',10,300,5],['sl','Stop-loss','Auto-sell when down','%',5,80,1],['lock','Hold lock','Manual sell unlocks after','s',0,600,10],['budget','Daily cards','Feed ends after','',10,100,1],['maxOpen','Max open','Positions at once','',1,10,1],['breakEvery','Pause every','Check-in after','cards',3,20,1]];
-function renderSets(){const se=$('#sets');if(!se)return;se.innerHTML=SETS.map(([k,l,d,u,mn,mx,s])=>`<div class="set"><label for="s-${k}">${l}<small>${d}</small></label><input type="range" id="s-${k}" data-s="${k}" min="${mn}" max="${mx}" step="${s}" value="${S[k]}"><output id="o-${k}">${S[k]}${u?' '+u:''}</output></div>`).join('')}
-document.addEventListener('input',e=>{const k=e.target.dataset?.s;if(!k)return;S[k]=+e.target.value;const u=SETS.find(s=>s[0]===k)[3];$('#o-'+k).textContent=S[k]+(u?' '+u:'');save();renderTop();renderPace();document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===presetOf()))});
+const TOG={tp:'tpOn',sl:'slOn'},setOut=k=>{const u=SETS.find(s=>s[0]===k)[3];return TOG[k]&&!S[TOG[k]]?'Off':S[k]+(u?' '+u:'')};
+function renderSets(){const se=$('#sets');if(!se)return;se.innerHTML=SETS.map(([k,l,d,u,mn,mx,s])=>{const tg=TOG[k],on=!tg||S[tg];return `<div class="set${on?'':' off'}"><label for="s-${k}">${l}<small>${tg&&!on?'Off. You sell by hand.':d}</small></label>${tg?`<button class="tog" role="switch" aria-checked="${on}" data-tog="${tg}" aria-label="${l} auto-sell"><i></i></button>`:''}<input type="range" id="s-${k}" data-s="${k}" min="${mn}" max="${mx}" step="${s}" value="${S[k]}" ${on?'':'disabled'}><output id="o-${k}">${setOut(k)}</output></div>`}).join('')}
+document.addEventListener('input',e=>{const k=e.target.dataset?.s;if(!k)return;S[k]=+e.target.value;$('#o-'+k).textContent=setOut(k);save();renderTop();renderPace();document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===presetOf()))});
 let limg=null;
 const lv=()=>({name:$('#lName').value.trim()||'Untitled',tick:$('#lTick').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')||'TICK',desc:$('#lDesc').value.trim(),buy:Math.max(0,Math.min(20,+$('#lBuy').value||0)),target:raiseSol(),links:[['X',$('#lX').value.trim()],['Telegram',$('#lTg').value.trim()],['Website',$('#lWeb').value.trim()]].filter(x=>x[1])});
 function renderPrev(){const v=lv(),mc1=mcAfter(v.buy),hist=Array.from({length:60},(_,i)=>START+(i>54?((i-54)/5)**2*(mc1-START):0));
@@ -309,7 +313,7 @@ $('#lform').addEventListener('submit',e=>{e.preventDefault();const v=lv();if(LIV
   const nxt=()=>{if(k>0)li[k-1].className='ok';if(k<li.length){li[k].className='run';k++;setTimeout(nxt,RM?150:700)}else setTimeout(fin,RM?100:450)};
   const fin=()=>{$('#ov').classList.remove('on');
     const c=mkCoin({name:v.name,tick:v.tick,mc:mcAfter(v.buy),age:0,holders:1,dev:+shareOf(v.buy).toFixed(1),top10:+shareOf(v.buy).toFixed(1),img:limg,mine:true,desc:v.desc});c.hist=Array(80).fill(c.mc);c.drift=.002;
-    if(v.buy>0&&bal>=v.buy){bal-=v.buy;pos.push({id:'p'+Date.now(),cid:c.id,sol:v.buy,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl})}
+    if(v.buy>0&&bal>=v.buy){bal-=v.buy;pos.push({id:'p'+Date.now(),cid:c.id,sol:v.buy,entry:c.mc,t0:Date.now(),tp:S.tpOn?S.tp:0,sl:S.slOn?S.sl:0})}
     filter='all';pinned=c.id;renderTop();renderStack();renderAll();go('trade');setTimeout(toDeck,50);toast(`${v.tick} is live on the curve`)};
   nxt()});
 const mkV=(id,name,tick,hue,mc,up,seed)=>{let q=seed,y=1;const r=()=>(q=q*16807%2147483647)/2147483647,hist=[];for(let i=0;i<60;i++){y*=Math.exp((r()-.5)*.09+(up?.012:-.012));hist.push(mc/y)}hist.reverse();const c={id,name,tick,hue,mc,hist,age:[41,12,73][seed%3],dev:[1.2,6.8,2.4][seed%3],top10:[18,44,22][seed%3],holders:[312,88,640][seed%3],trades:[],grad:false,mine:false,curve:[62,24,88][seed%3]};
@@ -466,18 +470,21 @@ const I=(d)=>`<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="cu
 const NAV=[['trade','Trade',I('<rect x="4" y="3" width="10" height="14" rx="2"/><path d="M16.5 6v9.5a2 2 0 0 1-2 2H7"/>')],['positions','Positions',I('<path d="M3 17h14M6 13V9M10 13V5M14 13V8"/>')],['launch','Launch',I('<path d="M10 3v14M3 10h14"/>')],['docs','Docs',I('<path d="M5 3h7l3 3v11H5z"/><path d="M8 9h4M8 12h4"/>')],['profile','Profile',I('<circle cx="10" cy="7" r="3"/><path d="M4 17a6 6 0 0 1 12 0"/>')]];
 function navInd(){const nv=$('#nav'),b=nv.querySelector('[aria-current]'),i=nv.querySelector('.ind');if(!i)return;if(!b){i.style.opacity=0;return}const pad=Math.min(12,b.offsetWidth*.22);i.style.opacity=1;i.style.width=b.offsetWidth-pad*2+'px';i.style.transform=`translateX(${b.offsetLeft+pad}px)`}
 addEventListener('resize',navInd);document.fonts?.ready?.then(navInd);
-function go(v){if(v==='settings'||v==='results'){if(v==='settings')ptab='limits';v='profile'}if(!NAV.some(n=>n[0]===v)&&v!=='admin')v='trade';view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+const TITLES={trade:'Rizz · Swipe right on your next coin',positions:'Positions · Rizz',launch:'Launch a coin · Rizz',docs:'Docs · Rizz',profile:'Profile · Rizz',admin:'Platform · Rizz'};
+const routeV=()=>location.hash.slice(1)||location.pathname.replace(/^\/+|\/+$/g,'')||'trade';
+function go(v,mode='push'){if(v==='settings'||v==='results'){if(v==='settings')ptab='limits';v='profile'}if(!NAV.some(n=>n[0]===v)&&v!=='admin')v='trade';view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   const nv=$('#nav');if(!nv.children.length)nv.innerHTML=NAV.map(([k,l,ic])=>`<button data-go="${k}">${ic}<span>${l}</span></button>`).join('')+'<i class="ind"></i>';
   nv.querySelectorAll('button').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));navInd();
-  if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+  {const path=v==='trade'?'/':'/'+v;if(location.pathname!==path||location.hash)history[mode==='push'?'pushState':'replaceState'](null,'',path);document.title=TITLES[v]||'Rizz'}
   if(v==='positions')renderPos();if(v==='profile')renderProfile();if(v==='launch'){renderPrev();drawCurve()}if(v==='admin')renderAdmin();if(v==='trade'){bubKick();vKick()}$('main').scrollTop=0}
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
+addEventListener('popstate',()=>go(routeV(),'replace'));addEventListener('hashchange',()=>{if(location.hash)go(routeV(),'replace')});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-go]');if(a&&!e.metaKey&&!e.ctrlKey){e.preventDefault();go(a.dataset.go)}});
 function tick(){
   if(!LIVE)for(const c of coins){c.mc=Math.max(800,c.mc*Math.exp(gauss()*c.vol+c.drift));c.hist.push(c.mc);c.hist.shift();c.age+=1/60;
     for(const t of c.trades)t.i--;c.trades=c.trades.filter(t=>t.i>=0);if(rnd()<.3){const t={i:c.hist.length-1,side:rnd()<.62?'b':'s',sol:+(.05+rnd()**2*1.8).toFixed(2),tr:Math.floor(rnd()*TR.length)};c.trades.push(t);spawnFloat(c,t)}
     if(!c.grad&&c.mc>=GRAD){c.grad=true;if(c.mine)toast(`${c.tick} migrated to a Raydium pool`)}
     if(rnd()<.02)c.holders+=Math.round(rnd()*6)}
-  for(const p of [...pos]){const r=cur(p);if(r>=1+p.tp/100)close(p,'Take-profit');else if(r<=1-p.sl/100)close(p,'Stop-loss')}
+  for(const p of [...pos]){if(p.hold)continue;const r=cur(p);if(p.tp&&r>=1+p.tp/100)close(p,'Take-profit');else if(p.sl&&r<=1-p.sl/100)close(p,'Stop-loss')}
   if(!LIVE&&rnd()<.04)mkCoin({age:0,mc:4000+rnd()*1500,holders:Math.round(5+rnd()*30)});
   if(!drag&&view==='trade'){for(const c of deck().slice(0,2)){const m=document.querySelector(`[data-mc="${c.id}"]`);if(!m)continue;{const nt=fmt$(c.mc);if(m.textContent!==nt&&!RM&&c._pm)m.animate([{color:c.mc>c._pm?'#2fd68a':'#ff6369'},{color:'#fff'}],{duration:800});m.textContent=nt;c._pm=c.mc}const h=document.querySelector(`[data-ch="${c.id}"]`);h.textContent=pct(chg(c));h.className='num '+cls(chg(c))}
     const te=$('#stack .tk.top');if(te&&cpage===0){drawPage(te,byId(te.dataset.id),0);if(hovT)placeTip(te)}}
@@ -486,7 +493,7 @@ function tick(){
 if(!LIVE){const c0=byId('c0');buy(c0,.25);$('#toasts').innerHTML='';pos[0].entry=c0.mc/1.18;pos[0].t0-=40000;
 const c1=byId('c3');watch.push({cid:c1.id,at:c1.mc*1.12});seen.add('c0');seen.add('c3');swipes=4;
 recent.push({cid:'c5',sol:.5,r:1.6,why:'Take-profit',t:Date.now()-900000});if(!stats.closed)stats={closed:1,wins:1,net:.3,best:60};}
-tapeR();renderTop();renderStack();renderSets();go(location.hash.slice(1)||'trade');renderAll();
+tapeR();renderTop();renderStack();renderSets();go(routeV(),'replace');renderAll();
 setInterval(tick,1000);
 // ================= live mode: wallet, real launches and trades on Raydium LaunchLab =================
 var liveLoaded=false;
@@ -526,14 +533,13 @@ async function liveBuy(c,amt){
   try{
     const br=await chain.buy(c,amt,500,s=>{if(s==='sent')toast(`Buying ${c.tick}…`)});
     let tb={raw:'0'};for(let i=0;i<5&&tb.raw==='0';i++){tb=await chain.tokenBalance(c.mint).catch(()=>({raw:'0'}));if(tb.raw==='0')await sleep(1500)}
-    pos.push({id:'p'+Date.now(),cid:c.id,sol:amt,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl});savePos();
-    toast(`Bought ${c.tick} · TP +${S.tp}% · SL −${S.sl}%`,{type:'ok',href:'https://solscan.io/tx/'+br.sig});matchFx('BOUGHT');refreshBal();renderAll();
+    pos.push({id:'p'+Date.now(),cid:c.id,sol:amt,entry:c.mc,t0:Date.now(),tp:S.tpOn?S.tp:0,sl:S.slOn?S.sl:0});savePos();
+    toast(`Bought ${c.tick} · ${exitTxt({tp:S.tpOn?S.tp:0,sl:S.slOn?S.sl:0})}`,{type:'ok',href:'https://solscan.io/tx/'+br.sig});matchFx('BOUGHT');refreshBal();renderAll();
   }catch(e){toast(errMsg(e),{type:'err'});seen.delete(c.id);swipes=Math.max(0,swipes-1);pinned=c.id;renderStack();renderAll()}
 }
 async function liveSell(p,why){
   if(p.busy)return;if(why!=='Sold'&&p.snooze&&Date.now()<p.snooze)return;
   const c=byId(p.cid);if(!c)return;
-  if(c.grad){if(why==='Sold')toast(`${c.tick} now trades in a Raydium pool. Sell it on raydium.io.`);p.snooze=Date.now()+600000;return}
   p.busy=true;
   try{
     const tb=await chain.tokenBalance(c.mint);
@@ -561,7 +567,7 @@ async function liveLaunch(v){
     set(3);
     await fetch('/api/launched',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({metaId:meta.id,mint:res.mint,poolId:res.poolId,signature:res.sig,creator:chain.address()})});
     await loadLive();
-    if(v.buy>0){const c=byId(res.mint);if(c){pos.push({id:'p'+Date.now(),cid:c.id,sol:v.buy,entry:c.mc,t0:Date.now(),tp:S.tp,sl:S.sl});savePos()}}
+    if(v.buy>0){const c=byId(res.mint);if(c){pos.push({id:'p'+Date.now(),cid:c.id,sol:v.buy,entry:c.mc,t0:Date.now(),tp:S.tpOn?S.tp:0,sl:S.slOn?S.sl:0});savePos()}}
     set(4);await sleep(400);$('#ov').classList.remove('on');
     filter='all';pinned=res.mint;renderTop();renderStack();renderAll();go('trade');setTimeout(toDeck,50);toast(`${v.tick} is live on the curve`);refreshBal();
   }catch(e){const x=$('#ovErr');x.style.display='block';x.innerHTML=`<span style="color:var(--dn)">${esc(errMsg(e))}</span> <button class="sm" id="ovClose">Close</button>`;$('#ovClose').onclick=()=>$('#ov').classList.remove('on')}
