@@ -5,6 +5,8 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { selftest, swapApi } from './selftest.js'
+import { UPCOMING } from './upcoming.js'
+import fs from 'node:fs'
 import { pump, pumpLoop, RULES as PUMP_RULES } from './pump.js'
 import { xLink } from '../shared/links.js'
 import { initDb, saveMeta, getMeta, saveCoin, listCoins, bumpSwipe, listSwipes } from './db.js'
@@ -188,7 +190,7 @@ app.get('/api/pump', (req, res) => {
 app.get('/api/coins', (req, res) => {
   const list = [...state.coins.values()].filter(c => c.priceSol).map(pub)
   if (req.query.pump !== '0') list.push(...[...pump.coins.values()].filter(c => c.priceSol).map(pumpPub))
-  res.json({ updated: state.updated, solUsd: state.solUsd, coins: list })
+  res.json({ updated: state.updated, solUsd: state.solUsd, coins: list, upcoming: UPCOMING.filter(u => !state.coins.has(u.mint)) })
 })
 
 // One tally per visitor, coin and direction per day. Likes are sent by the site after a buy confirms.
@@ -290,6 +292,18 @@ app.get('/healthz', (req, res) => res.json({ ok: true, coins: state.coins.size, 
 
 // ---------- app
 app.use(express.static(path.join(root, 'dist'), { index: 'index.html', maxAge: '1h' }))
+// A coin's page gets its own title and link preview, including coins that have not launched yet
+let indexHtml = null
+const esc = v => String(v || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+app.get(/^\/coin\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/, (req, res, next) => {
+  const mint = req.params[0], live = state.coins.get(mint), up = UPCOMING.find(u => u.mint === mint), c = live || up
+  if (!c) return next()
+  try { indexHtml ||= fs.readFileSync(path.join(root, 'dist', 'index.html'), 'utf8') } catch { return next() }
+  const title = `${c.name} ($${c.symbol}) on Rizz${live ? '' : ' · launching soon'}`
+  const img = (c.image || '/pfp.png').startsWith('http') ? c.image : BASE + (c.image || '/pfp.png')
+  const tags = `<title>${esc(title)}</title><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(c.description || 'Swipe right on your next coin.')}"><meta property="og:image" content="${esc(img)}"><meta property="og:url" content="${BASE}/coin/${mint}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:image" content="${esc(img)}">`
+  res.type('html').send(indexHtml.replace(/<title>[^<]*<\/title>/, '').replace(/<meta property="og:(title|description|image|url)"[^>]*>/g, '').replace(/<meta name="twitter:(card|title|image)"[^>]*>/g, '').replace('</head>', tags + '</head>'))
+})
 app.get(/^\/(?!api|m\/).*/, (req, res) => res.sendFile(path.join(root, 'dist', 'index.html')))
 
 await initDb()

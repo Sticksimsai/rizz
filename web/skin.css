@@ -495,3 +495,18 @@ nav{margin-right:0}
 .hero .hca svg{flex:none;opacity:.7}
 .hero .hca.ok{background:#0b0b0c;color:#ffde2e;border-color:#0b0b0c}
 @media(max-width:900px){.hero .hca{order:0;align-self:flex-start}}
+
+/* a coin's page before it launches */
+.pre{position:absolute;inset:0;background:#0f0f12;color:#fff;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:26px 24px;box-shadow:0 30px 50px -30px rgba(0,0,0,.6);overflow:hidden}
+.pre img{width:132px;height:132px;border-radius:32px;object-fit:cover;margin-bottom:6px;box-shadow:0 0 0 3px rgba(255,255,255,.14)}
+.pre h2{color:#fff;font:900 40px/1 Archivo,sans-serif;font-variation-settings:"wdth" 115;letter-spacing:-.03em;text-transform:uppercase;margin:0}
+.pre .pretk{font:500 16px "Geist Mono",monospace;color:rgba(255,255,255,.65)}
+.pre p{font-size:15.5px;line-height:1.4;color:rgba(255,255,255,.82);max-width:26em;margin:4px 0 6px}
+.pre small{font-size:13px;color:rgba(255,255,255,.55);max-width:26em;margin-top:4px}
+.pre .pretag{display:inline-flex;align-items:center;gap:8px;background:#ffde2e;color:#0b0b0c;border-radius:99px;font:700 13px Geist,sans-serif;padding:7px 14px;margin-bottom:8px}
+.pre .pretag i{width:8px;height:8px;border-radius:50%;background:#0b0b0c;animation:pulse 1.4s ease-in-out infinite}
+.pre .prebt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:10px}
+.pre .prebt .sm{display:inline-flex;align-items:center;height:40px;padding:0 16px;margin:0}
+.pre .prebt .sm{background:rgba(255,255,255,.12);color:#fff;border-color:transparent;text-decoration:none}
+.pre .prebt a.sm{background:#ffde2e;color:#0b0b0c;font-weight:700}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}

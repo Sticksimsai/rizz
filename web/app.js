@@ -133,6 +133,8 @@ function spawnFloat(c,t){if(RM||view!=='trade'||cpage!==0)return;const el=$('#st
   const d=document.createElement('div');d.className='fb '+t.side;d.innerHTML=`<img alt="" src="${avU(t.tr)}"><span>${esc(nameOf(t.tr))}</span><em>${t.side==='b'?'+':'−'}${t.sol} SOL</em>`;f.appendChild(d);setTimeout(()=>d.remove(),3900)}
 function renderStack(){
   const st=$('#stack');
+  const up=coinPage&&!byId(coinPage)&&upcoming.find(u=>u.mint===coinPage);
+  if(up){lastTop=null;st.innerHTML=`<div class="pre"><span class="pretag"><i></i>Launching soon</span><img src="${esc(up.image||'/pfp.png')}" alt=""><h2>${esc(up.name)}</h2><div class="pretk">$${esc(up.symbol)}</div><p>${esc(up.description||'')}</p><button class="ca" data-ca="${esc(up.mint)}" aria-label="Copy contract address"><span>${esc(up.mint.slice(0,10)+'…'+up.mint.slice(-10))}</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><small>Not live yet. This page becomes the coin's card the moment it launches.</small><div class="prebt"><a class="sm" href="https://x.com/Rizz_Family" target="_blank" rel="noopener">Follow for the launch</a><button class="sm" data-go="trade">See the deck</button></div></div>`;return}
   if(swipes>=S.budget){st.innerHTML=`<div class="empty"><b>Done for today</b><p>${S.budget} of ${S.budget} cards used. Open trades keep running.</p>${swiped.size?'<div><button class="sm" data-swl>See swiped cards</button></div>':''}</div>`}
   else if(checkin){const pnl=pos.reduce((a,p)=>a+p.sol*(cur(p)-1),0);st.innerHTML=`<div class="empty"><b>Pause</b><p>${pos.length} open · <span class="num ${cls(pnl)}">${sol(pnl)} SOL</span></p><p>Still on plan?</p><div><button class="sm" id="goOn">Continue</button></div></div>`}
   else{const d=deck();if(d[0]&&d[0].id!==lastTop){lastTop=d[0].id;cpage=0;renderStack.deal=1}st.innerHTML=d.length?d.slice(0,2).map((c,i)=>ticket(c,i?'n1':'top')).reverse().join(''):LIVE&&!coins.length&&!liveLoaded?`<div class="skel">Loading live coins…</div>`:LIVE&&!coins.length?`<div class="empty"><b>${liveLoaded?'No Rizz launches yet':'Loading coins'}</b><p>${liveLoaded?'Be the first to launch a coin on Rizz.':'Fetching live launches from Raydium.'}</p>${liveLoaded?'<div><button class="sm" data-go="launch">Launch a coin</button></div>':''}</div>`:`<div class="empty"><b>Nothing here</b><p>${LIVE?'You have seen every live coin in this filter. New launches show up here.'+(swiped.size?'</p><div><button class="sm" data-swl>See swiped cards</button></div><p hidden>':''):'No coins match this filter yet.'}</p></div>`;
@@ -499,6 +501,8 @@ function go(v,mode='push'){if(v==='settings'||v==='results'){if(v==='settings')p
   nv.querySelectorAll('button').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));navInd();
   {const path=v==='trade'?(coinPage&&mode!=='push'?'/coin/'+coinPage:'/'):'/'+v;if(mode==='push')coinPage=null;if(location.pathname!==path||location.hash)history[mode==='push'?'pushState':'replaceState'](null,'',path);document.title=TITLES[v]||'Rizz'}
   if(v==='positions')renderPos();if(v==='profile')renderProfile();if(v==='launch'){renderPrev();drawCurve()}if(v==='admin')renderAdmin();if(v==='trade'){bubKick();vKick()}$('main').scrollTop=0}
+// a coin link opens on its card, not on the top of the page
+setTimeout(()=>{if(coinPage)$('#stack')?.scrollIntoView({block:'center'})},900);
 addEventListener('popstate',()=>go(routeV(),'replace'));addEventListener('hashchange',()=>{if(location.hash)go(routeV(),'replace')});
 document.addEventListener('click',e=>{const b=e.target.closest('.ca[data-ca]');if(!b)return;e.preventDefault();e.stopPropagation();const v=b.dataset.ca,done=()=>{toast('Contract address copied');b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),1200)};
   (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(done).catch(()=>{const t=document.createElement('textarea');t.value=v;document.body.append(t);t.select();try{document.execCommand('copy');done()}catch(_){toast(v)}t.remove()})},true);
@@ -537,6 +541,7 @@ function savePos(){if(!LIVE)return;try{localStorage.setItem(posKey(),JSON.string
 function loadPos(){if(!LIVE)return;pos.length=0;recent.length=0;watch.length=0;try{const j=JSON.parse(localStorage.getItem(posKey())||'{}');pos.push(...(j.pos||[]));recent.push(...(j.recent||[]));watch.push(...(j.watch||[]))}catch(e){}renderAll()}
 async function refreshBal(){if(!LIVE||!chain.address())return;try{bal=await chain.solBalance();renderHead()}catch(e){}}
 
+let upcoming=[];
 function resample(a,n){if(a.length===n)return a;const o=[];for(let i=0;i<n;i++){const x=i/(n-1)*(a.length-1),l=Math.floor(x),h=Math.min(a.length-1,l+1),f=x-l;o.push(a[l]*(1-f)+a[h]*f)}return o}
 function mapCoin(a){
   const su=CFG.solUsd||150,sup=a.supply||1e9,mc=a.mcUsd||(a.priceSol||0)*sup*su;
@@ -554,6 +559,7 @@ async function loadLive(){
   try{
     const j=await (await fetch('/api/coins')).json();CFG.solUsd=j.solUsd||CFG.solUsd;
     const first=!liveLoaded;
+    upcoming=j.upcoming||[];
     for(const a of j.coins||[]){const m=mapCoin(a),ex=byId(m.id);
       if(ex){const old=new Set(ex.sigs||[]);Object.assign(ex,m);if(!first)for(const t of m.trades)if(t.sig&&!old.has(t.sig))spawnFloat(ex,t)}
       else coins.push(m)}
