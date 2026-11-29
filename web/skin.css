@@ -327,3 +327,12 @@ nav{margin-right:auto}
 .sm.hold[aria-pressed=true]{background:#0b0b0c;color:#ffdf2b;border-color:#0b0b0c}
 .li .r{gap:6px}
 @media(max-width:900px){.set:has(.tog){grid-template-columns:minmax(0,1fr) 44px 64px}.set:has(.tog) input{grid-column:1/-1;grid-row:2}}
+
+/* launch links */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.hint{display:block;margin-top:6px;font-size:12.5px;color:var(--mute);font-weight:400}
+.hint.bad{color:var(--dn)}
+input.bad{box-shadow:inset 0 0 0 2px var(--dn)!important}
+.locked{display:flex;align-items:center;gap:8px;margin-top:6px;padding:0 16px;height:50px;border-radius:14px;background:transparent;border:1.5px dashed var(--line);color:var(--mute);font:500 14px "Geist Mono",monospace;white-space:nowrap;overflow:hidden}
+.locked span{overflow:hidden;text-overflow:ellipsis}

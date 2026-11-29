@@ -148,6 +148,7 @@ export async function sell({ mint, poolId }, rawAmount, slippageBps = 800, onSta
   return { sig: sigs[sigs.length - 1] }
 }
 
+export const newMint = () => Keypair.generate()
 export async function launch(args, onStatus) {
   const r = await sdk()
   onStatus?.('build')

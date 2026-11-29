@@ -1,4 +1,5 @@
 import * as chain from './chain.js'
+import { xLink } from '../shared/links.js'
 const $=s=>document.querySelector(s);
 const LIVE=true;
 const CFG={platformId:null,admin:null,solUsd:150};
@@ -58,7 +59,7 @@ function deck(){
   else if(filter==='dips')d=d.filter(c=>chg(c)<-15).sort((a,b)=>chg(a)-chg(b));
   else if(filter==='grad')d=d.filter(c=>c.grad);
   else d.sort((a,b)=>(b.mine-a.mine)||((b.holders/(b.dev+b.top10))-(a.holders/(a.dev+a.top10))));
-  if(pinned&&!seen.has(pinned)){const c=byId(pinned);d=[c,...d.filter(x=>x!==c)]}
+  if(pinned&&!seen.has(pinned)){const c=byId(pinned);if(c)d=[c,...d.filter(x=>x!==c)]}
   return d;
 }
 let cpage=0,lastTop=null,hovT=null;const sameT=(a,b)=>a===b||!!(a&&b&&a.sig&&a.sig===b.sig);const passes=[];
@@ -272,7 +273,8 @@ const TOG={tp:'tpOn',sl:'slOn'},setOut=k=>{const u=SETS.find(s=>s[0]===k)[3];ret
 function renderSets(){const se=$('#sets');if(!se)return;se.innerHTML=SETS.map(([k,l,d,u,mn,mx,s])=>{const tg=TOG[k],on=!tg||S[tg];return `<div class="set${on?'':' off'}"><label for="s-${k}">${l}<small>${tg&&!on?'Off. You sell by hand.':d}</small></label>${tg?`<button class="tog" role="switch" aria-checked="${on}" data-tog="${tg}" aria-label="${l} auto-sell"><i></i></button>`:''}<input type="range" id="s-${k}" data-s="${k}" min="${mn}" max="${mx}" step="${s}" value="${S[k]}" ${on?'':'disabled'}><output id="o-${k}">${setOut(k)}</output></div>`}).join('')}
 document.addEventListener('input',e=>{const k=e.target.dataset?.s;if(!k)return;S[k]=+e.target.value;$('#o-'+k).textContent=setOut(k);save();renderTop();renderPace();document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.preset===presetOf()))});
 let limg=null;
-const lv=()=>({name:$('#lName').value.trim()||'Untitled',tick:$('#lTick').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')||'TICK',desc:$('#lDesc').value.trim(),buy:Math.max(0,Math.min(20,+$('#lBuy').value||0)),target:raiseSol(),links:[['X',$('#lX').value.trim()],['Telegram',$('#lTg').value.trim()],['Website',$('#lWeb').value.trim()]].filter(x=>x[1])});
+const lv=()=>({name:$('#lName').value.trim()||'Untitled',tick:$('#lTick').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')||'TICK',desc:$('#lDesc').value.trim(),buy:Math.max(0,Math.min(20,+$('#lBuy').value||0)),target:raiseSol(),x:xLink($('#lX').value),links:[['X',xLink($('#lX').value)]].filter(x=>x[1])});
+$('#lX').addEventListener('input',()=>{const bad=xLink($('#lX').value)===null,h=$('#lXh');$('#lX').classList.toggle('bad',bad);h.textContent=bad?'That is not an X link. Paste one from x.com or twitter.com.':'A profile, post or community on X.';h.classList.toggle('bad',bad)});
 function renderPrev(){const v=lv(),mc1=mcAfter(v.buy),hist=Array.from({length:60},(_,i)=>START+(i>54?((i-54)/5)**2*(mc1-START):0));
   const pc={id:'pv',name:v.name,tick:v.tick,desc:v.desc,mc:mc1,hist,age:0,dev:+shareOf(v.buy).toFixed(1),top10:v.buy>0?+shareOf(v.buy).toFixed(1):0,holders:v.buy>0?1:0,hue:210,img:limg,mine:true,grad:false,curve:Math.min(100,v.buy/v.target*100),trades:v.buy>0?[{i:58,side:'b',sol:v.buy,tr:-1}]:[]};
   $('#lprev').innerHTML=ticket(pc,'');drawPage($('#lprev .tk'),pc,0);
@@ -306,7 +308,7 @@ function drawCurve(){
   $('#curveTxt').textContent=`${T.toFixed(1)} SOL fills the curve at today's SOL price`;
 }
 const roC=new ResizeObserver(drawCurve);roC.observe(cs);
-$('#lform').addEventListener('submit',e=>{e.preventDefault();const v=lv();if(LIVE){liveLaunch(v);return}
+$('#lform').addEventListener('submit',e=>{e.preventDefault();const v=lv();if(v.x===null){toast('The X link has to be an x.com or twitter.com link.',{type:'err'});$('#lX').focus();return}if(LIVE){liveLaunch(v);return}
   const steps=['Creating token','Deploying bonding curve',v.buy>0?`Buying ${v.buy} SOL`:'Skipping first buy','Adding to the deck'];
   $('#ovh').textContent=`Launching ${v.tick}`;$('#ovl').innerHTML=steps.map(t=>`<li><i></i>${esc(t)}</li>`).join('');$('#ov').classList.add('on');
   const li=[...document.querySelectorAll('#ovl li')];let k=0;
@@ -471,11 +473,11 @@ const NAV=[['trade','Trade',I('<rect x="4" y="3" width="10" height="14" rx="2"/>
 function navInd(){const nv=$('#nav'),b=nv.querySelector('[aria-current]'),i=nv.querySelector('.ind');if(!i)return;if(!b){i.style.opacity=0;return}const pad=Math.min(12,b.offsetWidth*.22);i.style.opacity=1;i.style.width=b.offsetWidth-pad*2+'px';i.style.transform=`translateX(${b.offsetLeft+pad}px)`}
 addEventListener('resize',navInd);document.fonts?.ready?.then(navInd);
 const TITLES={trade:'Rizz · Swipe right on your next coin',positions:'Positions · Rizz',launch:'Launch a coin · Rizz',docs:'Docs · Rizz',profile:'Profile · Rizz',admin:'Platform · Rizz'};
-const routeV=()=>location.hash.slice(1)||location.pathname.replace(/^\/+|\/+$/g,'')||'trade';
+const routeV=()=>{const p=location.hash.slice(1)||location.pathname.replace(/^\/+|\/+$/g,'')||'trade',m=/^coin\/([1-9A-HJ-NP-Za-km-z]{32,44})$/.exec(p);if(m){coinPage=m[1];pinned=m[1];seen.delete(m[1]);filter='all';return 'trade'}coinPage=null;return p};let coinPage=null;
 function go(v,mode='push'){if(v==='settings'||v==='results'){if(v==='settings')ptab='limits';v='profile'}if(!NAV.some(n=>n[0]===v)&&v!=='admin')v='trade';view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   const nv=$('#nav');if(!nv.children.length)nv.innerHTML=NAV.map(([k,l,ic])=>`<button data-go="${k}">${ic}<span>${l}</span></button>`).join('')+'<i class="ind"></i>';
   nv.querySelectorAll('button').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));navInd();
-  {const path=v==='trade'?'/':'/'+v;if(location.pathname!==path||location.hash)history[mode==='push'?'pushState':'replaceState'](null,'',path);document.title=TITLES[v]||'Rizz'}
+  {const path=v==='trade'?(coinPage&&mode!=='push'?'/coin/'+coinPage:'/'):'/'+v;if(mode==='push')coinPage=null;if(location.pathname!==path||location.hash)history[mode==='push'?'pushState':'replaceState'](null,'',path);document.title=TITLES[v]||'Rizz'}
   if(v==='positions')renderPos();if(v==='profile')renderProfile();if(v==='launch'){renderPrev();drawCurve()}if(v==='admin')renderAdmin();if(v==='trade'){bubKick();vKick()}$('main').scrollTop=0}
 addEventListener('popstate',()=>go(routeV(),'replace'));addEventListener('hashchange',()=>{if(location.hash)go(routeV(),'replace')});
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-go]');if(a&&!e.metaKey&&!e.ctrlKey){e.preventDefault();go(a.dataset.go)}});
@@ -559,11 +561,11 @@ async function liveLaunch(v){
   $('#ovh').textContent=`Launching ${v.tick}`;$('#ovl').innerHTML=steps.map(t=>`<li><i></i>${esc(t)}</li>`).join('')+'<li id="ovErr" style="display:none"></li>';$('#ov').classList.add('on');
   const li=[...document.querySelectorAll('#ovl li')].slice(0,4),set=k=>li.forEach((l,i)=>l.className=i<k?'ok':i===k?'run':'');
   try{
-    set(0);
-    const r=await fetch('/api/metadata',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:v.name,symbol:v.tick,description:v.desc,twitter:$('#lX').value,telegram:$('#lTg').value,website:$('#lWeb').value,image:limg,creator:chain.address()})});
+    set(0);const pair=chain.newMint();
+    const r=await fetch('/api/metadata',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:v.name,symbol:v.tick,description:v.desc,twitter:v.x||'',mint:pair.publicKey.toBase58(),image:limg,creator:chain.address()})});
     const meta=await r.json();if(!r.ok)throw new Error(meta.error||'Upload failed');
     set(1);
-    const res=await chain.launch({platformId:CFG.platformId,name:v.name,symbol:v.tick,uri:meta.uri,buySol:v.buy,solUsd:CFG.solUsd},s=>{if(s==='sent')set(2)});
+    const res=await chain.launch({platformId:CFG.platformId,name:v.name,symbol:v.tick,uri:meta.uri,buySol:v.buy,solUsd:CFG.solUsd,pair},s=>{if(s==='sent')set(2)});
     set(3);
     await fetch('/api/launched',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({metaId:meta.id,mint:res.mint,poolId:res.poolId,signature:res.sig,creator:chain.address()})});
     await loadLive();

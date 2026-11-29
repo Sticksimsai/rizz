@@ -5,6 +5,7 @@ import crypto from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { selftest, swapApi } from './selftest.js'
+import { xLink } from '../shared/links.js'
 import { initDb, saveMeta, getMeta, saveCoin, listCoins } from './db.js'
 import {
   RPC_URL, PLATFORM_ID, ADMIN, PROGRAM, getPlatform, getLaunchConfig, getCpmmConfigs, getSolUsd, readPools,
@@ -176,10 +177,12 @@ app.post('/api/metadata', async (req, res) => {
     if (image.length > 2_000_000) return res.status(400).json({ error: 'Image must be under 2 MB' })
   }
   const clean = (v, n = 200) => String(v || '').trim().slice(0, n)
+  const tw = xLink(b.twitter)
+  if (tw === null) return res.status(400).json({ error: 'The X link has to be an x.com or twitter.com link' })
   const id = crypto.randomBytes(9).toString('base64url')
   await saveMeta({
-    id, name, symbol, description: clean(b.description, 500), twitter: clean(b.twitter), telegram: clean(b.telegram),
-    website: clean(b.website), image, mime, creator: B58.test(b.creator || '') ? b.creator : null,
+    id, name, symbol, description: clean(b.description, 500), twitter: tw, telegram: '',
+    website: B58.test(b.mint || '') ? `${BASE}/coin/${b.mint}` : BASE, image, mime, creator: B58.test(b.creator || '') ? b.creator : null,
   })
   res.json({ id, uri: `${BASE}/m/${id}.json` })
 })

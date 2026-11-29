@@ -55,8 +55,11 @@ export async function selftest(what, q = {}) {
     if (!ADMIN) throw new Error('ADMIN_WALLET not set')
     const bal = await connection.getBalance(ADMIN)
     const cfgs = await getCpmmConfigs()
-    const r = await sdkFor(ADMIN.toBase58())
-    const b = await buildCreatePlatform(r, { owner: ADMIN.toBase58(), cpConfigId: q.cp || cfgs[0].id, name: 'Rizz', web: 'https://rizz.family', img: 'https://rizz.family/logo.svg' })
+    const as = bal > 5e7 ? ADMIN.toBase58() : rich
+    if (!as) throw new Error('no funded payer')
+    res.simulatedAs = as === ADMIN.toBase58() ? 'admin wallet' : 'stand-in wallet (admin wallet has no SOL yet)'
+    const r = await sdkFor(as)
+    const b = await buildCreatePlatform(r, { owner: as, cpConfigId: q.cp || cfgs[0].id, name: 'Rizz', web: 'https://rizz.family', img: 'https://rizz.family/logo.svg' })
     return { ...res, adminSol: bal / 1e9, platformId: b.platformId, ...(await sim(b.transactions)) }
   }
   if (what === 'buy' || what === 'sell') {

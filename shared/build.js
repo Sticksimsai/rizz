@@ -70,8 +70,7 @@ export async function buildPoolSwap(api, { owner, inputMint, outputMint, amountR
   return { transactions: t.data.map(d => VersionedTransaction.deserialize(Buffer.from(d.transaction, 'base64'))), quote: q.data }
 }
 
-export async function buildLaunch(r, conn, { platformId, name, symbol, uri, buySol, solUsd }) {
-  const pair = Keypair.generate()
+export async function buildLaunch(r, conn, { platformId, name, symbol, uri, buySol, solUsd, pair = Keypair.generate() }) {
   const programId = LAUNCHPAD_PROGRAM
   const pid = new PublicKey(platformId)
   const configId = getPdaLaunchpadConfigId(programId, NATIVE_MINT, 0, 0).publicKey
