@@ -543,7 +543,8 @@ function mapCoin(a){
   const k=(a.kline||[]).filter(x=>x.c>0).sort((x,y)=>x.t-y.t);let hist=k.map(x=>x.c*sup*su);
   if(hist.length<2)hist=[mc,mc];hist=resample(hist,60);hist[59]=mc;
   const t0=k.length>1?k[0].t:(a.createdAt||Date.now()-3600e3),span=Math.max(1,Date.now()-t0);
-  const trades=[...(a.trades||[])].sort((x,y)=>x.t-y.t).slice(-40).map(t=>({i:Math.max(0,Math.min(59,Math.round((t.t-t0)/span*59))),side:t.side,sol:+(+t.sol).toFixed(3),tr:t.owner,sig:t.sig,ts:t.t}));
+  const kI=t=>{if(k.length<2)return Math.round((t-t0)/span*59);let j=0;while(j<k.length-1&&k[j+1].t<=t)j++;const nx=k[j+1],f=nx?Math.max(0,Math.min(1,(t-k[j].t)/Math.max(1,nx.t-k[j].t))):0;return Math.round((j+f)/(k.length-1)*59)};
+  const trades=[...(a.trades||[])].sort((x,y)=>x.t-y.t).slice(-60).map(t=>({i:Math.max(0,Math.min(59,kI(t.t))),side:t.side,sol:+(+t.sol).toFixed(3),tr:t.owner,sig:t.sig,ts:t.t}));
   return {id:a.mint,mint:a.mint,poolId:a.poolId,name:a.name||a.symbol,tick:a.symbol,mc,hist,holders:0,dev:a.devPct??0,top10:a.top10Pct??0,
     age:Math.max(0,(Date.now()-(a.createdAt||Date.now()))/60000),vol:.02,hue:hashN(a.mint)%360,img:a.image||null,
     mine:!!chain.address()&&a.creator===chain.address(),desc:a.description||'',grad:!!a.graduated,curve:a.curve,raised:a.raisedSol,
