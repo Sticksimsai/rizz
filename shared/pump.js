@@ -25,7 +25,7 @@ async function toTx(conn, user, ixs, units) {
 }
 
 // P is the @pump-fun/pump-sdk module: the site passes the ESM build, the server the CommonJS one
-export const makePump = P => {
+export const makePump = (P, S) => {
 const { OnlinePumpSdk, PUMP_SDK, getBuyTokenAmountFromSolAmount, getSellSolAmountFromTokenAmount } = P
 async function buildPumpBuy(conn, { mint, owner, sol, slippageBps = 500 }) {
   const m = new PublicKey(mint), user = new PublicKey(owner), sdk = new OnlinePumpSdk(conn)
@@ -60,5 +60,18 @@ async function buildPumpSell(conn, { mint, owner, rawAmount, slippageBps = 800 }
   })
   return { transactions: [await toTx(conn, user, ixs, 250_000)], solOutLamports: solAmount.toString() }
 }
-return { buildPumpBuy, buildPumpSell }
+// Graduated coins trade on their Pump.fun pool (PumpSwap). S is the @pump-fun/pump-sdk/swap module.
+async function buildPumpPoolBuy(conn, { poolId, owner, sol, slippageBps = 500 }) {
+  const user = new PublicKey(owner), amm = new S.OnlinePumpAmmSdk(conn)
+  const st = await amm.swapSolanaState(new PublicKey(poolId), user)
+  const ixs = await S.PUMP_AMM_SDK.buyQuoteInput(st, new BN(Math.round(sol * 1e9)), slippageBps / 100)
+  return { transactions: [await toTx(conn, user, ixs, 400_000)] }
+}
+async function buildPumpPoolSell(conn, { poolId, owner, rawAmount, slippageBps = 800 }) {
+  const user = new PublicKey(owner), amm = new S.OnlinePumpAmmSdk(conn)
+  const st = await amm.swapSolanaState(new PublicKey(poolId), user)
+  const ixs = await S.PUMP_AMM_SDK.sellBaseInput(st, new BN(String(rawAmount)), slippageBps / 100)
+  return { transactions: [await toTx(conn, user, ixs, 400_000)] }
+}
+return { buildPumpBuy, buildPumpSell, buildPumpPoolBuy, buildPumpPoolSell }
 }

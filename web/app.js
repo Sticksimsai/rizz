@@ -57,7 +57,7 @@ function line(c){
 }
 const FILTERS=[['all','For you'],['new','New'],['running','Running'],['dips','Dips'],['grad','Migrated']];
 function deck(){
-  let d=coins.filter(c=>!seen.has(c.id)&&(c.src!=='pump'||(c.hot&&!c.grad)));
+  let d=coins.filter(c=>!seen.has(c.id)&&(c.src!=='pump'||c.hot));
   if(filter==='new')d=d.filter(c=>c.age<20).sort((a,b)=>a.age-b.age);
   else if(filter==='running')d=d.filter(c=>chg(c)>25).sort((a,b)=>chg(b)-chg(a));
   else if(filter==='dips')d=d.filter(c=>chg(c)<-15).sort((a,b)=>chg(a)-chg(b));
@@ -74,7 +74,7 @@ function ticket(c,k){
   <div class="cov"><div class="nmrow"><span class="pf"${c.img?'':` style="background:hsl(${c.hue} 55% 34%)"`}>${c.img?`<img src="${esc(c.img)}" alt="" draggable="false">`:esc((c.tick||c.name||'').slice(0,2))}</span><div class="nm"><div class="n1"><h2>${esc(c.name)}</h2><b class="tkr">$${esc(c.tick||'')}</b><span>${age(c.age)}</span></div>
   ${c.mint?`<button class="ca" type="button" data-ca="${esc(c.mint)}" aria-label="Copy contract address"><span>${esc(c.mint.slice(0,6))}…${esc(c.mint.slice(-6))}</span><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2.2"/><path d="M13 7V5.7A2.2 2.2 0 0 0 10.8 3.5H5.7A2.2 2.2 0 0 0 3.5 5.7v5.1A2.2 2.2 0 0 0 5.7 13H7"/></svg></button>`:c.mine?`<span class="ca off">Address is set at launch</span>`:''}</div></div>
   <div class="pxrow"><b data-mc="${c.id}">${fmt$(c.mc)}</b><span class="num ${cls(g)}" data-ch="${c.id}">${pct(g)}</span></div>
-  <div class="tags2"><span class="lv">${c.mine?'Your launch':c.grad?(c.src==='pump'?'Graduated':'Raydium pool'):(c.src==='pump'?'Pump.fun · ':'')+'Curve '+cu.toFixed(0)+'%'}</span><span>Dev ${c.dev}%</span><span>Top 10 ${c.top10}%</span>${c.live?`<span>Vol ${fmt$(c.volUsd||0)}</span>`:`<span>${c.holders} holder${c.holders===1?'':'s'}</span>`}</div></div>
+  <div class="tags2"><span class="lv">${c.mine?'Your launch':c.grad?(c.src==='pump'?'Pump.fun':'Raydium pool'):(c.src==='pump'?'Pump.fun · ':'')+'Curve '+cu.toFixed(0)+'%'}</span><span>Dev ${c.dev}%</span><span>Top 10 ${c.top10}%</span>${c.live?`<span>Vol ${fmt$(c.volUsd||0)}</span>`:`<span>${c.holders} holder${c.holders===1?'':'s'}</span>`}</div></div>
   <i class="glare"></i><span class="stamp b">BUY</span><span class="stamp p">PASS</span><span class="stamp s">SAVED</span></article>`;
 }
 function chartSVG(c,W,H){
@@ -110,7 +110,7 @@ function holdersSVG(c,W,H){
 }
 function aboutHTML(c){const cu=curveOf(c);
   return `<div class="about"><p>${esc(c.desc||'')}</p><div class="agrid"><div><small>Market cap</small><b>${fmt$(c.mc)}</b></div>${c.live?`<div><small>Raised</small><b>${(c.raised||0).toFixed(1)} SOL</b></div>`:`<div><small>Holders</small><b>${c.holders}</b></div>`}<div><small>Age</small><b>${age(c.age)}</b></div><div><small>Dev</small><b>${c.dev}%</b></div><div><small>Top 10</small><b>${c.top10}%</b></div><div><small>Trades</small><b>${c.trades.length}</b></div></div>
-  <div><small style="color:rgba(255,255,255,.6);font-size:13px">${c.src==='pump'?(c.grad?'Graduated from Pump.fun':`Pump.fun bonding curve ${cu.toFixed(0)}%`):c.grad?'Migrated to a Raydium pool':`Bonding curve ${cu.toFixed(0)}% to Raydium`}</small><div class="cbar" style="margin-top:6px"><i style="width:${cu}%"></i></div></div>
+  <div><small style="color:rgba(255,255,255,.6);font-size:13px">${c.src==='pump'?(c.grad?'Pump.fun coin, trading on its Pump.fun pool':`Pump.fun bonding curve ${cu.toFixed(0)}%`):c.grad?'Migrated to a Raydium pool':`Bonding curve ${cu.toFixed(0)}% to Raydium`}</small><div class="cbar" style="margin-top:6px"><i style="width:${cu}%"></i></div></div>
   ${c.live?`<div class="alinks"><span class="acp" data-copy="${esc(c.mint)}">${esc(short(c.mint))} · copy</span><span class="acp" data-href="https://solscan.io/token/${esc(c.mint)}">Solscan</span></div>`:''}</div>`}
 const ago=ms=>{const s=Math.max(0,Math.round(ms/1000));return s<60?s+'s ago':s<3600?Math.round(s/60)+'m ago':(s/3600).toFixed(1)+'h ago'};
 function tipHTML(c,t){const n=c.hist.length,at=c.hist[Math.max(0,Math.min(n-1,t.i))]||c.mc,ch=(c.mc/at-1)*100,buy=t.side==='b',su=CFG.solUsd||150;

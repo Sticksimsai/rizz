@@ -7,11 +7,9 @@ import { connection, getSolUsd } from './chain.js'
 import { WSOL } from '../shared/pump.js'
 
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana'
-// A Pump.fun curve runs from about $2K to about $30K market cap at today's SOL price, then the coin graduates to a pool.
-// Until graduated coins can be traded here, the bar for on-curve coins is $6K.
-export const RULES = { minMcUsd: 6_000, minVolH1Usd: 1_000, max: 12, keepMs: 6 * 3600e3 }
+export const RULES = { minMcUsd: 50_000, minAgeDays: 2, maxAgeDays: 14, minVol24Usd: 20_000, minLiquidityUsd: 10_000, max: 12, keepMs: 6 * 3600e3 }
 const CURVE_TOKENS = 793_100_000e6 // tokens sold on a standard Pump.fun curve
-export const pump = { coins: new Map(), updated: 0, scanned: 0, error: null }
+export const pump = { coins: new Map(), updated: 0, scanned: 0, error: null, dex: null }
 
 // The free API is rate limited per IP and Render's IPs are shared, so calls are spaced out and retried once.
 let gtAt = 0
@@ -29,52 +27,56 @@ async function gt(path, tries = 2) {
 }
 const num = v => Number(v) || 0
 
+// Graduated Pump.fun coins: SOL pools on PumpSwap, a few days old, over the market-cap bar, still trading
+const DEX_IDS = ['pumpswap', 'pump-swap']
 async function scan() {
-  const found = new Map()
-  const paths = [1, 2].map(p => `/trending_pools?duration=1h&page=${p}&include=base_token`)
-  for (const sort of ['h24_volume_usd_desc', 'h24_tx_count_desc']) for (const page of [1, 2]) paths.push(`/dexes/pump-fun/pools?page=${page}&sort=${sort}&include=base_token`)
-  for (const path of paths) {
-    const j = await gt(path).catch(e => { pump.error = e.message; return null })
-    if (!j) continue
+  const found = new Map(), now = Date.now()
+  for (const page of [1, 2, 3, 4]) {
+    let j = null
+    for (const id of pump.dex ? [pump.dex] : DEX_IDS) {
+      j = await gt(`/dexes/${id}/pools?page=${page}&sort=h24_volume_usd_desc&include=base_token`).catch(e => { pump.error = e.message; return null })
+      if (j?.data) { pump.dex = id; break }
+    }
+    if (!j?.data) continue
     const tok = new Map((j.included || []).filter(x => x.type === 'token').map(x => [x.id, x.attributes]))
-    for (const p of j.data || []) {
+    for (const p of j.data) {
       const a = p.attributes, base = tok.get(p.relationships?.base_token?.data?.id)
-      if (!base || p.relationships?.dex?.data?.id !== 'pump-fun' || p.relationships?.quote_token?.data?.id !== 'solana_' + WSOL) continue
+      if (!base || p.relationships?.quote_token?.data?.id !== 'solana_' + WSOL) continue
+      const createdAt = Date.parse(a.pool_created_at) || now
       found.set(base.address, {
         mint: base.address, poolId: a.address, name: base.name, symbol: base.symbol, image: base.image_url && !/missing/.test(base.image_url) ? base.image_url : '',
-        createdAt: Date.parse(a.pool_created_at) || Date.now(), mcGt: num(a.fdv_usd), volH1: num(a.volume_usd?.h1), volumeUsd: num(a.volume_usd?.h24),
-        reserveUsd: num(a.reserve_in_usd),
+        createdAt, ageDays: (now - createdAt) / 864e5, mcUsd: num(a.fdv_usd), priceSol: num(a.base_token_price_native_currency), priceUsd: num(a.base_token_price_usd),
+        volH1: num(a.volume_usd?.h1), volumeUsd: num(a.volume_usd?.h24), reserveUsd: num(a.reserve_in_usd),
       })
     }
   }
   pump.scanned = found.size
   if (found.size) pump.error = null
-  const cands = [...found.values()].filter(c => c.mcGt >= RULES.minMcUsd && c.volH1 >= RULES.minVolH1Usd && c.reserveUsd > 0)
-    .sort((a, b) => b.volH1 - a.volH1).slice(0, RULES.max * 2)
-  const keep = new Set([...cands.map(c => c.mint), ...pump.coins.keys()])
-  const all = [...keep].map(m => found.get(m) || pump.coins.get(m)).filter(Boolean)
-  if (!all.length) { pump.updated = Date.now(); return }
-  const solUsd = await getSolUsd()
-  const infos = await connection.getMultipleAccountsInfo(all.map(c => new PublicKey(c.poolId)))
-  let hot = 0
-  all.forEach((c, i) => {
-    const prev = pump.coins.get(c.mint) || {}
-    let bc = null
-    try { bc = infos[i] && PUMP_SDK.decodeBondingCurve(infos[i]) } catch {}
-    if (!bc) return
-    const vq = Number(bc.virtualQuoteReserves), vt = Number(bc.virtualTokenReserves), supply = Number(bc.tokenTotalSupply) / 1e6
-    const priceSol = vt ? (vq / 1e9) / (vt / 1e6) : 0
-    const isHot = !bc.complete && cands.some(x => x.mint === c.mint) && hot < RULES.max
-    if (isHot) hot++
+  const ok = c => c.mcUsd >= RULES.minMcUsd && c.ageDays >= RULES.minAgeDays && c.ageDays <= RULES.maxAgeDays && c.volumeUsd >= RULES.minVol24Usd && c.reserveUsd >= RULES.minLiquidityUsd && c.priceSol > 0
+  const hot = new Set([...found.values()].filter(ok).sort((a, b) => b.volumeUsd - a.volumeUsd).slice(0, RULES.max).map(c => c.mint))
+  for (const c of found.values()) {
+    const prev = pump.coins.get(c.mint)
+    if (!hot.has(c.mint) && !prev) continue
     pump.coins.set(c.mint, {
-      ...prev, ...c, src: 'pump', priceSol, supply, mcUsd: priceSol * supply * solUsd, graduated: !!bc.complete,
-      curve: bc.complete ? 100 : Math.max(0, Math.min(100, (1 - Number(bc.realTokenReserves) / CURVE_TOKENS) * 100)),
-      raisedSol: Number(bc.realQuoteReserves) / 1e9, creator: bc.creator.toBase58(), website: 'https://pump.fun/coin/' + c.mint,
-      hot: isHot, hotAt: isHot ? Date.now() : prev.hotAt || 0,
+      ...(prev || {}), ...c, src: 'pump', venue: 'amm', graduated: true, curve: 100, supply: c.priceUsd ? c.mcUsd / c.priceUsd : 1e9,
+      website: 'https://pump.fun/coin/' + c.mint, hot: hot.has(c.mint), hotAt: hot.has(c.mint) ? now : prev?.hotAt || 0,
     })
-  })
-  for (const [m, c] of pump.coins) if (Date.now() - (c.hotAt || 0) > RULES.keepMs) pump.coins.delete(m)
-  pump.updated = Date.now()
+  }
+  for (const [m, c] of pump.coins) { if (!found.has(m)) c.hot = false; if (now - (c.hotAt || 0) > RULES.keepMs) pump.coins.delete(m) }
+  pump.updated = now
+}
+
+// One call refreshes the price of every listed coin between scans
+async function prices() {
+  const list = [...pump.coins.values()].filter(c => c.hot).slice(0, 30)
+  if (!list.length) return
+  const j = await gt(`/pools/multi/${list.map(c => c.poolId).join(',')}`, 1)
+  for (const p of j?.data || []) {
+    const a = p.attributes, c = list.find(x => x.poolId === a.address)
+    if (!c) continue
+    const price = num(a.base_token_price_native_currency)
+    if (price > 0) Object.assign(c, { priceSol: price, mcUsd: num(a.fdv_usd) || c.mcUsd, volumeUsd: num(a.volume_usd?.h24) || c.volumeUsd, pricedAt: Date.now() })
+  }
 }
 
 async function activity(c) {
@@ -94,8 +96,9 @@ export async function pumpLoop() {
   if (busy) return
   busy = true
   try {
-    if (Date.now() - lastScan > 120_000) { lastScan = Date.now(); await scan() }
-    const due = [...pump.coins.values()].filter(c => c.hot).sort((a, b) => (a.activityAt || 0) - (b.activityAt || 0)).slice(0, 2)
+    if (Date.now() - lastScan > 180_000) { lastScan = Date.now(); await scan() }
+    else await prices().catch(e => { pump.error = e.message })
+    const due = [...pump.coins.values()].filter(c => c.hot).sort((a, b) => (a.activityAt || 0) - (b.activityAt || 0)).slice(0, 1)
     for (const c of due) await activity(c).catch(e => { pump.error = e.message })
   } catch (e) { pump.error = e.message; console.warn('pump', e.message) }
   busy = false

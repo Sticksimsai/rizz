@@ -183,7 +183,7 @@ app.get('/api/cpmm-configs', async (req, res) => {
 const pumpPub = c => ({ ...pub(c), src: 'pump', hot: !!c.hot })
 app.get('/api/pump', (req, res) => {
   res.json({ rules: PUMP_RULES, updated: pump.updated, scanned: pump.scanned, error: pump.error,
-    coins: [...pump.coins.values()].map(c => ({ mint: c.mint, symbol: c.symbol, name: c.name, mcUsd: Math.round(c.mcUsd), volH1: Math.round(c.volH1 || 0), curve: +(c.curve || 0).toFixed(1), hot: !!c.hot, graduated: !!c.graduated, kline: (c.kline || []).length, trades: (c.trades || []).length })) })
+    dex: pump.dex, coins: [...pump.coins.values()].map(c => ({ mint: c.mint, poolId: c.poolId, symbol: c.symbol, mcUsd: Math.round(c.mcUsd), vol24: Math.round(c.volumeUsd || 0), ageDays: +(c.ageDays || 0).toFixed(1), hot: !!c.hot, kline: (c.kline || []).length, trades: (c.trades || []).length })) })
 })
 app.get('/api/coins', (req, res) => {
   const list = [...state.coins.values()].filter(c => c.priceSol).map(pub)

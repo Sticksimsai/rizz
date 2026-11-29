@@ -10,8 +10,9 @@ import BN from 'bn.js'
 import { getWallets } from '@wallet-standard/app'
 import { buildBuy, buildSell, buildPoolSwap, buildLaunch, buildCreatePlatform, poolState, SOL, CURVE, raiseSol } from '../shared/build.js'
 import * as PumpSdk from '@pump-fun/pump-sdk'
+import * as PumpSwapSdk from '@pump-fun/pump-sdk/swap'
 import { makePump } from '../shared/pump.js'
-const { buildPumpBuy, buildPumpSell } = makePump(PumpSdk)
+const { buildPumpBuy, buildPumpSell, buildPumpPoolBuy, buildPumpPoolSell } = makePump(PumpSdk, PumpSwapSdk)
 export { CURVE, raiseSol }
 
 export const conn = new Connection(location.origin + '/api/rpc', { commitment: 'confirmed', disableRetryOnRateLimit: true })
@@ -129,10 +130,10 @@ const swapApi = async (path, body) => {
 }
 
 // On the curve the trade goes through LaunchLab; after graduation it goes through the coin's Raydium pool.
-export async function buy({ mint, poolId, src }, sol, slippageBps = 500, onStatus) {
+export async function buy({ mint, poolId, src, grad }, sol, slippageBps = 500, onStatus) {
   if (src === 'pump') {
     need(); onStatus?.('build')
-    const b = await buildPumpBuy(conn, { mint, owner: address(), sol, slippageBps })
+    const b = grad ? await buildPumpPoolBuy(conn, { poolId, owner: address(), sol, slippageBps }) : await buildPumpBuy(conn, { mint, owner: address(), sol, slippageBps })
     const sigs = await signSend(b.transactions, [], onStatus)
     return { sig: sigs[sigs.length - 1] }
   }
@@ -146,10 +147,10 @@ export async function buy({ mint, poolId, src }, sol, slippageBps = 500, onStatu
   return { sig: sigs[sigs.length - 1] }
 }
 
-export async function sell({ mint, poolId, src }, rawAmount, slippageBps = 800, onStatus) {
+export async function sell({ mint, poolId, src, grad }, rawAmount, slippageBps = 800, onStatus) {
   if (src === 'pump') {
     need(); onStatus?.('build')
-    const b = await buildPumpSell(conn, { mint, owner: address(), rawAmount, slippageBps })
+    const b = grad ? await buildPumpPoolSell(conn, { poolId, owner: address(), rawAmount, slippageBps }) : await buildPumpSell(conn, { mint, owner: address(), rawAmount, slippageBps })
     const sigs = await signSend(b.transactions, [], onStatus)
     return { sig: sigs[sigs.length - 1] }
   }

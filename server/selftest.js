@@ -4,8 +4,8 @@ import { Raydium } from '@raydium-io/raydium-sdk-v2'
 import { connection, PLATFORM_ID, ADMIN, getCpmmConfigs, getSolUsd } from './chain.js'
 import { buildBuy, buildSell, buildPoolSwap, buildLaunch, buildCreatePlatform, SOL } from '../shared/build.js'
 import { makePump } from '../shared/pump.js'
-import { PumpSdk } from './pumpsdk.js'
-const { buildPumpBuy, buildPumpSell } = makePump(PumpSdk)
+import { PumpSdk, PumpSwapSdk } from './pumpsdk.js'
+const { buildPumpBuy, buildPumpSell, buildPumpPoolBuy, buildPumpPoolSell } = makePump(PumpSdk, PumpSwapSdk)
 import { pump } from './pump.js'
 
 const SWAP_HOST = 'https://transaction-v1.raydium.io'
@@ -73,18 +73,19 @@ export async function selftest(what, q = {}) {
     return { ...res, adminSol: bal / 1e9, platformId: b.platformId, ...(await sim(b.transactions)) }
   }
   if (what === 'pump-buy' || what === 'pump-sell') {
-    const c = q.mint ? { mint: q.mint, poolId: null, symbol: '?' } : [...pump.coins.values()].find(x => x.hot)
+    const c = q.mint ? { mint: q.mint, poolId: q.pool || null, symbol: '?', venue: q.pool ? 'amm' : 'curve' } : [...pump.coins.values()].find(x => x.hot)
     if (!c) throw new Error('no Pump.fun runner listed yet')
-    res.coin = { mint: c.mint, symbol: c.symbol, mcUsd: c.mcUsd }
+    res.coin = { mint: c.mint, symbol: c.symbol, mcUsd: c.mcUsd, venue: c.venue, poolId: c.poolId }
     if (what === 'pump-buy') {
       if (!rich) throw new Error('no funded payer')
-      const b = await buildPumpBuy(connection, { mint: c.mint, owner: rich, sol: 0.05 })
-      return { ...res, payer: rich, tokensRaw: b.tokensRaw, ...(await sim(b.transactions)) }
+      const b = c.venue === 'amm' ? await buildPumpPoolBuy(connection, { poolId: c.poolId, owner: rich, sol: 0.05 }) : await buildPumpBuy(connection, { mint: c.mint, owner: rich, sol: 0.05 })
+      return { ...res, venue: c.venue, payer: rich, tokensRaw: b.tokensRaw, ...(await sim(b.transactions)) }
     }
     const h = await holderOf(c.mint, [c.poolId].filter(Boolean))
     if (!h) throw new Error('no holder wallet found to simulate a sell')
     res.holder = h
-    const b = await buildPumpSell(connection, { mint: c.mint, owner: h.owner, rawAmount: (BigInt(h.raw) / 10n).toString() })
+    const sellArgs = { mint: c.mint, poolId: c.poolId, owner: h.owner, rawAmount: (BigInt(h.raw) / 10n).toString() }
+    const b = c.venue === 'amm' ? await buildPumpPoolSell(connection, sellArgs) : await buildPumpSell(connection, sellArgs)
     return { ...res, payer: h.owner, solOutLamports: b.solOutLamports, ...(await sim(b.transactions)) }
   }
   if (what === 'buy' || what === 'sell') {
