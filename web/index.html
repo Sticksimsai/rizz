@@ -6,7 +6,7 @@
 <title>Rizz</title>
 <meta name="description" content="Swipe to trade new Solana memecoins on Raydium LaunchLab, one card at a time.">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#ffdf2b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,200..900&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap">
 <style>
@@ -379,29 +379,31 @@ nav button[aria-current=page]{background:none}
 @media(max-width:380px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.px b{font-size:28px}}
 @media(prefers-reduced-motion:reduce){.tk{transition:none}}
 </style>
+<link rel="stylesheet" href="/skin.css">
 </head>
 <body>
 <div class="shell">
 <header>
   <div class="logo"><img src="/logo.svg" alt="" width="22" height="22">rizz</div>
+  <nav id="nav" aria-label="Main"></nav>
   <div class="mode" role="group" aria-label="Mode"><button data-mode="live">Live</button><button data-mode="practice">Practice</button></div>
   <div class="hstat hide-m"><span>Open</span><b class="num" id="hOpen">0</b></div>
   <div class="hbal"><b class="num" id="hBal">10.00</b><span>SOL</span></div>
   <button class="wallet" id="wallet">Connect wallet</button>
 </header>
-<nav id="nav"></nav>
 <main>
 <div class="pbar">Practice mode: simulated coins and SOL. <button data-mode="live">Switch to Live</button></div>
   <section class="view on" id="v-trade">
-  <div class="tape"><div class="tape-in" id="tape"></div></div>
-  <div class="hero">
-    <div>
-      <h1><span class="w" style="--i:0">Trade</span><span class="rot" aria-label="memecoins"><span>memecoins</span><span>launches</span><span>new coins</span></span><span class="w" style="--i:2">one card</span> <span class="w" style="--i:3">at a time</span></h1>
-      <p>Swipe through new Raydium launches. Every buy comes with its take-profit and stop-loss already set, and the deck ends when your daily limit does.</p>
-      <div class="ctas"><button class="cta f" id="ctaStart">Start swiping <span aria-hidden="true">→</span></button><button class="cta o" data-go="launch">Launch a coin</button></div>
-      <div class="meta"><div><b>30</b><small>Cards a day</small></div><div><b>0.5%</b><small>To creators, every trade</small></div><div><b>85 SOL</b><small>Then a Raydium pool</small></div></div>
-    </div>
-    <div class="player" id="player">
+  <div class="hband">
+    <div class="hero">
+      <div>
+        <h1><span class="ln" style="--i:0"><span>Swipe right</span></span><span class="ln" style="--i:1"><span>on your</span></span><span class="ln" style="--i:2"><span>next coin.</span></span></h1>
+        <p>New Raydium launches, one card at a time. Your exits are set before you buy, and the deck ends when your daily limit does.</p>
+        <div class="ctas"><button class="cta f" id="ctaStart">Start swiping <span aria-hidden="true">→</span></button><button class="cta o" data-go="launch">Launch a coin</button></div>
+      </div>
+      <div class="pwrap">
+        <span class="stk s1" aria-hidden="true">BUY</span><span class="stk s2" aria-hidden="true">PASS</span><span class="stk s3" aria-hidden="true">slowhands <b>+0.42 SOL</b></span>
+        <div class="player" id="player">
       <div class="phone"><div class="screen">
         <div class="notch"></div><div class="sbar"><span>9:41</span><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><rect x=".5" y=".5" width="20" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.5" fill="currentColor"/><rect x="21.5" y="4" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".5"/></svg></div>
         <div class="sc" id="scD"><div class="vtabs"><b>For you</b><span>New</span><span>Running</span><span>Dips</span></div><div class="vst" id="vst"></div>
@@ -416,7 +418,11 @@ nav button[aria-current=page]{background:none}
       </div></div>
       <div class="chips" id="chips"><button class="chip" data-sc="0"><i><b></b></i>Swipe</button><button class="chip" data-sc="1"><i><b></b></i>Exits run</button><button class="chip" data-sc="2"><i><b></b></i>Launch</button></div>
     </div>
+      </div>
+    </div>
+    <dl class="facts"><div><dt>Daily deck</dt><dd>30 cards, then you are done</dd></div><div><dt>Exits</dt><dd>Take-profit and stop-loss on every buy</dd></div><div><dt>Creators</dt><dd>0.5% of every curve trade</dd></div><div><dt>Custody</dt><dd>Your wallet, always</dd></div></dl>
   </div>
+  <div class="tape"><div class="tape-in" id="tape"></div></div>
   <div class="trade" id="deck">
     <div class="col queue side"><h2>Up next</h2><div id="queue"></div></div>
     <div class="col"><div class="center">
@@ -428,7 +434,8 @@ nav button[aria-current=page]{background:none}
         <button class="rb sm2 save" id="bSetup" aria-label="Save to watchlist"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></button>
         <button class="rb lg buy" id="bBuy" aria-label="Buy"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z"/></svg></button>
       </div>
-      <div class="thint"><span>← pass</span><span>↑ save</span><span>→ buy <b class="num" id="bSize">0.25</b> SOL</span><span>tap card sides for chart, holders, about</span></div>
+      <div class="thint"><span><kbd>←</kbd>pass</span><span><kbd>↑</kbd>save</span><span><kbd>→</kbd>buy <b class="num" id="bSize">0.25</b> SOL</span><span><kbd>space</kbd>flip</span><span><kbd>Z</kbd>undo</span></div>
+      <p class="ttip">Tap a card's sides for holders and details</p>
       <div class="sizes" id="sizes"></div>
       <div class="pace"><span id="paceTxt"></span><span id="paceR"></span></div>
       <div class="track"><i id="paceBar"></i></div>
@@ -436,24 +443,26 @@ nav button[aria-current=page]{background:none}
     <div class="col side"><h2>Today</h2><div class="sum" id="sum"></div><h2>Open positions</h2><div id="mini"></div></div>
   </div>
   <div class="band">
-    <div class="shd"><div><h3>Live bubbles</h3><p>Every coin on the board, sized by its market cap. Tap one to put it on top of your deck.</p></div>
+    <div class="shd"><div><h3>The whole board</h3><p>Every coin, sized by market cap. Tap one to put it on top of your deck.</p></div>
       <div class="seg" id="bseg" style="margin:0"><button data-bm="mc" aria-pressed="true">Market cap</button><button data-bm="ch" aria-pressed="false">Biggest movers</button></div></div>
     <div class="bub" id="bub"><svg id="bubSvg" aria-label="Coin bubbles"></svg></div>
   </div>
   <div class="band">
-    <div class="shd"><div><h3>How it works</h3><p>Four rules that replace an endless feed.</p></div></div>
+    <div class="shd"><div><h3>Four rules,<br>no feed</h3><p>What replaces the endless scroll.</p></div></div>
     <div class="steps" id="steps"></div>
   </div>
   <div class="band">
-    <div class="shd"><div><h3>Not pulse trading</h3><p>Same coins, different habits.</p></div></div>
-    <div class="scroll"><table class="vs"><thead><tr><th></th><th>Pulse feeds</th><th>Rizz</th></tr></thead><tbody>
-      <tr><td>What you see</td><td>An endless scrolling list</td><td>One coin at a time</td></tr>
-      <tr><td>Exits</td><td>Manual, decided under pressure</td><td>Set before you buy</td></tr>
-      <tr><td>Open trades</td><td>As many as you can click</td><td>Capped, 3 by default</td></tr>
-      <tr><td>Session</td><td>Never ends</td><td>A daily deck, with pauses</td></tr>
-    </tbody></table></div>
-    <div class="end"><span>Rizz runs on Raydium LaunchLab. Memecoins are extremely risky; only trade what you can lose. Not financial advice. <a href="#admin" style="color:inherit">Platform</a></span><button class="sm" id="ctaStart2">Start swiping</button></div>
+    <div class="shd"><div><h3>Same coins,<br>different habits</h3><p>Why one card beats a feed.</p></div></div>
+    <div class="vsx">
+      <div class="vp noisy"><div class="vph"><b>Pulse feed</b><span>Hundreds of coins a minute</span></div><div class="vfeed" aria-hidden="true"><div class="vroll" id="vroll"></div></div><ul><li>An endless list to keep up with</li><li>Exits decided under pressure</li><li>As many trades as you can click</li></ul></div>
+      <div class="vp calm"><div class="vph"><b>Rizz</b><span>One coin at a time</span></div><div class="vcalm" aria-hidden="true"><div class="vcard"><div class="vch"><span class="ico" style="background:hsl(28 40% 92%);color:hsl(28 45% 30%)">GR</span><div><b>Gravel Cat</b><small>41m old</small></div><span class="vcount">3 of 30</span></div><svg class="vcl" viewBox="0 0 240 90"><path d="M4 74C40 70 60 76 90 56S150 42 180 30s40-10 56-18" fill="none" stroke="#2fd68a" stroke-width="3" stroke-linecap="round"/></svg><div class="vcx"><span>TP +60%</span><span>SL −25%</span></div></div></div><ul><li>A daily deck that ends</li><li>Exits set before you buy</li><li>Three open trades, by default</li></ul></div>
+    </div>
   </div>
+  <footer class="ft">
+    <div class="ftin"><p>Rizz runs on Raydium LaunchLab. Memecoins are extremely risky and most go to zero. Only trade what you can afford to lose. Nothing here is financial advice.</p>
+      <div class="ftl"><button data-go="docs">Docs</button><button data-go="launch">Launch</button><button data-go="profile">Profile</button><button data-go="admin">Platform</button><button class="cta" id="ctaStart2">Start swiping</button></div></div>
+    <span class="wm" aria-hidden="true">rizz</span>
+  </footer>
   </section>
   <section class="view" id="v-positions"><div class="page">
     <h1>Positions</h1><p>Each trade has its own take-profit and stop-loss.</p>
