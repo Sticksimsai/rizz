@@ -276,7 +276,7 @@ function renderPrev(){const v=lv(),mc1=mcAfter(v.buy),hist=Array.from({length:60
   $('#cName').textContent=`${$('#lName').value.length}/24`;$('#cTick').textContent=`${$('#lTick').value.length}/8`;$('#cDesc').textContent=`${$('#lDesc').value.length}/160`;
   document.querySelectorAll('#bchips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.buy===v.buy));
   $('#buyInfo').innerHTML=v.buy>0?`You get about <b>${shareOf(v.buy).toFixed(2)}%</b> of supply, bought in the same transaction as the launch so nobody gets in first. Market cap after: <b>${fmt$(mc1)}</b>.`:'No first buy. Your coin starts at $4K and anyone can buy first.';
-  $('#lFoot').textContent=LIVE?`You pay ${v.buy>0?v.buy+' SOL plus ':''}Solana network fees. Trades on the curve carry 1% platform, 0.5% creator (yours) and Raydium's fee.`:'Practice mode. Nothing is sent on-chain.'}
+  $('#lFoot').textContent=LIVE?`You pay ${v.buy>0?v.buy+' SOL plus ':''}Solana network fees. Trades on the curve carry 0.75% platform, 0.5% creator (yours) and Raydium's fee.`:'Practice mode. Nothing is sent on-chain.'}
 function readImg(f){if(!f)return;if(!/^image\/(png|jpeg|gif|webp)$/.test(f.type)){toast('Use a PNG, JPG, GIF or WEBP image',{type:'err'});return}if(f.size>2e6){toast('Image must be under 2 MB',{type:'err'});return}
   const r=new FileReader();r.onload=()=>{limg=r.result;$('#lPv').innerHTML=`<img alt="" src="${esc(limg)}">`;$('#lDrop').classList.add('has');$('#lDrop b').textContent='Change image';renderPrev()};r.readAsDataURL(f)}
 $('#lImg').onchange=e=>readImg(e.target.files[0]);
@@ -602,7 +602,7 @@ async function renderAdmin(){const el=$('#adminBody');el.innerHTML='<p class="no
     let cfgs=[];try{cfgs=await (await fetch('/api/cpmm-configs')).json()}catch(e){}
     const opts=(Array.isArray(cfgs)?cfgs:[]).sort((a,b)=>a.tradeFeeRate-b.tradeFeeRate).map(c=>`<option value="${esc(c.id)}" ${c.tradeFeeRate===2500?'selected':''}>${(c.tradeFeeRate/1e4).toFixed(2)}% pool fee${c.creatorFeeRate?` (+${(c.creatorFeeRate/1e4).toFixed(2)}% creator)`:''}</option>`).join('');
     el.innerHTML=`<p>The platform account does not exist yet. Creating it is a one-time transaction from the admin wallet, paid in SOL.</p>
-    <div class="scroll"><table>${row('Admin wallet',esc(p.admin))}${row('Platform ID (once created)',esc(p.platformId))}${row('Platform fee','1% of every curve buy and sell')}${row('Creator fee','0.5% of every curve buy and sell')}${row('LP at graduation','10% locked to the platform, 90% burned')}${row('Fee wallet','Admin wallet')}</table></div>
+    <div class="scroll"><table>${row('Admin wallet',esc(p.admin))}${row('Platform ID (once created)',esc(p.platformId))}${row('Platform fee','0.75% of every curve buy and sell')}${row('Creator fee','0.5% of every curve buy and sell')}${row('LP at graduation','10% locked to the platform, 90% burned')}${row('Fee wallet','Admin wallet')}</table></div>
     <label style="margin-top:14px">Pool fee tier after graduation<select id="cpCfg" style="height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:16px;background:var(--bg);color:var(--ink)">${opts||'<option value="">Could not load fee tiers</option>'}</select></label>
     ${isAdmin?'<button class="go" id="mkPlat" style="width:100%;margin-top:14px">Create the Rizz platform</button>':`<p class="note">Connect the admin wallet ${esc(p.admin.slice(0,4)+'…'+p.admin.slice(-4))} to create the platform.</p>`}`;
     if(isAdmin)$('#mkPlat').onclick=async()=>{const id=$('#cpCfg').value;if(!id){toast('Pick a pool fee tier');return}

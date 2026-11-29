@@ -192,7 +192,7 @@ export async function launch({ platformId, name, symbol, uri, buySol, solUsd }, 
 }
 
 // ----- platform admin and fee claims
-export async function createPlatform({ cpConfigId, name, web, img, feeRate = 10000, creatorFeeRate = 5000, platformScale = 100000 }, onStatus) {
+export async function createPlatform({ cpConfigId, name, web, img, feeRate = 7500, creatorFeeRate = 5000, platformScale = 100000 }, onStatus) {
   const r = await sdk()
   const w = me()
   const { transaction, extInfo } = await r.launchpad.createPlatformConfig({

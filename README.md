@@ -10,7 +10,7 @@ and daily limits stop rotation from coin to coin.
 
 - **Launches** use Raydium LaunchLab: one fixed bonding curve that starts near $4K market cap and migrates to a Raydium CPMM pool near $40K (75.97% of supply sold; SOL target set from the SOL price at launch).
 - **Fees** (set once when the platform is created, on-chain):
-  - Platform fee: 1% of every curve buy and sell, claimable by the admin wallet
+  - Platform fee: 0.75% of every curve buy and sell, claimable by the admin wallet
   - Creator fee: 0.5% of every curve buy and sell, claimable by each coin's creator
   - Raydium's own protocol fee applies on top
   - At graduation: 10% of LP is locked to the platform (fee key NFT), 90% is burned
