@@ -29,12 +29,18 @@ async function funded(candidates) {
   for (const c of candidates) { try { if ((await connection.getBalance(new PublicKey(c))) > 2e8) return c } catch {} }
   return null
 }
-async function samplePool(want) {
-  // any LaunchLab coin still on its curve, newest first, with some trading
-  const r = await fetch('https://launch-mint-v1.raydium.io/get/list?sort=lastTrade&size=30&mintType=default&includeNsfw=false')
-  const rows = (await r.json())?.data?.rows || []
-  if (want) return rows.find(x => x.mint === want) || { mint: want }
-  return rows.find(x => x.poolId && Number(x.finishingRate ?? 0) < 80) || rows[0]
+// A LaunchLab coin that is still on its curve and priced in SOL, like every Rizz coin
+async function samplePool(r, want) {
+  const res = await fetch('https://launch-mint-v1.raydium.io/get/list?sort=lastTrade&size=40&mintType=default&includeNsfw=false')
+  let rows = (await res.json())?.data?.rows || []
+  if (want) rows = rows.filter(x => x.mint === want)
+  for (const row of rows.filter(x => x.poolId).slice(0, 12)) {
+    try {
+      const poolInfo = await r.launchpad.getRpcPoolInfo({ poolId: new PublicKey(row.poolId) })
+      if (poolInfo.status === 0 && poolInfo.mintB.toBase58() === SOL) return { row, poolInfo }
+    } catch {}
+  }
+  return {}
 }
 async function holderOf(mint, skip) {
   const big = await connection.getTokenLargestAccounts(new PublicKey(mint))
@@ -63,19 +69,21 @@ export async function selftest(what, q = {}) {
     return { ...res, adminSol: bal / 1e9, platformId: b.platformId, ...(await sim(b.transactions)) }
   }
   if (what === 'buy' || what === 'sell') {
-    const row = await samplePool(q.mint)
-    if (!row?.poolId) throw new Error('no sample pool')
+    if (!rich) throw new Error('no funded payer')
+    const r0 = await sdkFor(rich)
+    const { row, poolInfo } = await samplePool(r0, q.mint)
+    if (!row) throw new Error('no SOL curve pool found to test against')
     res.coin = { mint: row.mint, poolId: row.poolId, symbol: row.symbol, platform: row.platformInfo?.name }
     if (what === 'buy') {
-      if (!rich) throw new Error('no funded payer')
-      const r = await sdkFor(rich)
-      const b = await buildBuy(r, connection, { mint: row.mint, poolId: row.poolId, sol: 0.05 })
+      const r = r0
+      const b = await buildBuy(r, connection, { mint: row.mint, poolId: row.poolId, sol: 0.05, poolInfo })
       return { ...res, payer: rich, ...(await sim(b.transactions)) }
     }
     const h = await holderOf(row.mint, [row.poolId])
     if (!h) throw new Error('no holder wallet found to simulate a sell')
     const r = await sdkFor(h.owner)
-    const b = await buildSell(r, connection, { mint: row.mint, poolId: row.poolId, rawAmount: (BigInt(h.raw) / 10n).toString() })
+    res.holder = h
+    const b = await buildSell(r, connection, { mint: row.mint, poolId: row.poolId, rawAmount: (BigInt(h.raw) / 10n).toString(), poolInfo })
     return { ...res, payer: h.owner, ...(await sim(b.transactions)) }
   }
   if (what === 'swap') {

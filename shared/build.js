@@ -64,7 +64,7 @@ export async function buildPoolSwap(api, { owner, inputMint, outputMint, amountR
   const inSol = inputMint === SOL, outSol = outputMint === SOL
   const t = await api('/transaction/swap-base-in', {
     computeUnitPriceMicroLamports: String(PRIORITY.microLamports), swapResponse: q, txVersion: 'V0', wallet: me.toBase58(),
-    wrapSol: inSol, unwrapSol: outSol, inputAccount: inSol ? undefined : ata(inputMint), outputAccount: outSol ? undefined : ata(outputMint),
+    wrapSol: inSol, unwrapSol: outSol, inputAccount: inSol ? undefined : ata(inputMint),
   })
   if (!t?.success || !t.data?.length) throw new Error(t?.msg || 'Raydium could not build the swap')
   return { transactions: t.data.map(d => VersionedTransaction.deserialize(Buffer.from(d.transaction, 'base64'))), quote: q.data }

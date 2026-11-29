@@ -135,7 +135,7 @@ app.post('/api/swap/transaction/swap-base-in', async (req, res) => {
 // Simulates the site's real transactions on mainnet. Read-only: nothing is signed or sent.
 app.get('/api/selftest/:what', async (req, res) => {
   if (limit('selftest', 12, 60_000)) return res.status(429).json({ error: 'rate limited' })
-  try { res.json(await selftest(req.params.what, req.query)) } catch (e) { res.status(500).json({ ok: false, error: e.message, stack: String(e.stack || '').split('\n').slice(0, 4) }) }
+  try { res.json(await selftest(req.params.what, req.query)) } catch (e) { res.status(500).json({ ok: false, error: String(e.message).slice(0, 400), stack: String(e.stack || '').split('\n').slice(0, 4) }) }
 })
 
 app.get('/api/launch-config', async (req, res) => {
