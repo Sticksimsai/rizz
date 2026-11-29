@@ -83,7 +83,8 @@ function chartSVG(c,W,H){
   const pts=h.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`),lx=X(n-1),ly=Y(h[n-1]);
   const grid=[0,1,2,3].map(k=>{const y=T+k*(H-T-B)/3;return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".06"/>`}).join('');
   const placed=[];c._mk=placed;
-  const mk=c.trades.filter(t=>t.i>=0&&t.i<n).slice(W<300?-5:-10).map(t=>{const r=(t.sol>=1?14:t.sol>=.3?12:10)*(W<300?.62:1),x=Math.max(r+6,Math.min(W-R-r+8,X(t.i))),py=Y(h[t.i]),dir=t.side==='b'?-1:1;let y=py+dir*(r+9);
+  const nb=W<300?5:10,bk=new Map();for(const t of c.trades){if(t.i<0||t.i>=n)continue;const k=Math.min(nb-1,Math.floor(t.i/n*nb)),o=bk.get(k);if(!o||t.sol>=o.sol||sameT(t,hovT))bk.set(k,t)}
+  const mk=[...bk.values()].sort((a,b)=>a.i-b.i).map(t=>{const r=(t.sol>=1?14:t.sol>=.3?12:10)*(W<300?.62:1),x=Math.max(r+6,Math.min(W-R-r+8,X(t.i))),py=Y(h[t.i]),dir=t.side==='b'?-1:1;let y=py+dir*(r+9);
       for(let k=0;k<5&&placed.some(p=>Math.hypot(p.x-x,p.y-y)<p.r+r+5);k++)y+=dir*(r+7);y=Math.max(T+r+2,Math.min(H-B-r,y));const m={x,y,r,t,py};placed.push(m);return m})
     .sort((a,b)=>sameT(a.t,hovT)-sameT(b.t,hovT)).map(({x,y,r,t,py})=>{const cc=t.side==='b'?UP:DN,on=sameT(t,hovT),s=on?1.18:1;
     return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${py.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${cc}" stroke-width="1.5" stroke-opacity="${on?1:.55}"/><circle cx="${x.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="#0f0f12" stroke="${cc}" stroke-width="2"/>
@@ -539,10 +540,10 @@ async function refreshBal(){if(!LIVE||!chain.address())return;try{bal=await chai
 function resample(a,n){if(a.length===n)return a;const o=[];for(let i=0;i<n;i++){const x=i/(n-1)*(a.length-1),l=Math.floor(x),h=Math.min(a.length-1,l+1),f=x-l;o.push(a[l]*(1-f)+a[h]*f)}return o}
 function mapCoin(a){
   const su=CFG.solUsd||150,sup=a.supply||1e9,mc=a.mcUsd||(a.priceSol||0)*sup*su;
-  const k=(a.kline||[]).filter(x=>x.c>0);let hist=k.map(x=>x.c*sup*su);
+  const k=(a.kline||[]).filter(x=>x.c>0).sort((x,y)=>x.t-y.t);let hist=k.map(x=>x.c*sup*su);
   if(hist.length<2)hist=[mc,mc];hist=resample(hist,60);hist[59]=mc;
   const t0=k.length>1?k[0].t:(a.createdAt||Date.now()-3600e3),span=Math.max(1,Date.now()-t0);
-  const trades=(a.trades||[]).slice(-40).map(t=>({i:Math.max(0,Math.min(59,Math.round((t.t-t0)/span*59))),side:t.side,sol:+(+t.sol).toFixed(3),tr:t.owner,sig:t.sig,ts:t.t}));
+  const trades=[...(a.trades||[])].sort((x,y)=>x.t-y.t).slice(-40).map(t=>({i:Math.max(0,Math.min(59,Math.round((t.t-t0)/span*59))),side:t.side,sol:+(+t.sol).toFixed(3),tr:t.owner,sig:t.sig,ts:t.t}));
   return {id:a.mint,mint:a.mint,poolId:a.poolId,name:a.name||a.symbol,tick:a.symbol,mc,hist,holders:0,dev:a.devPct??0,top10:a.top10Pct??0,
     age:Math.max(0,(Date.now()-(a.createdAt||Date.now()))/60000),vol:.02,hue:hashN(a.mint)%360,img:a.image||null,
     mine:!!chain.address()&&a.creator===chain.address(),desc:a.description||'',grad:!!a.graduated,curve:a.curve,raised:a.raisedSol,

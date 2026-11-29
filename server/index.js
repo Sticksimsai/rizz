@@ -93,10 +93,11 @@ async function refreshPools() {
 async function refreshActivity(c) {
   let trades = await apiTrades(c.poolId)
   if (!trades || !trades.length) trades = await rpcTrades(c.poolId, c.mint).catch(() => [])
+  trades = [...trades].sort((x, y) => x.t - y.t) // the API returns newest first
   c.trades = trades.slice(-60)
   let k = await apiKline(c.poolId)
   if (!k || k.length < 2) k = trades.filter(t => t.tokens > 0).map(t => ({ t: t.t, c: t.sol / t.tokens }))
-  c.kline = k.slice(-80)
+  c.kline = [...k].sort((x, y) => x.t - y.t).slice(-80)
   c.activityAt = Date.now()
 }
 
