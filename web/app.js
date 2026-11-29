@@ -11,13 +11,12 @@ const GRAD=72000;
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TR=['slowhands','nochase','quietbuyer','lunchbreak','tp_or_bust','onecardaday','deskfrog','mintwatch','dawnbid','paperkite','lowfloat','sundaysol','ivyhodl','kitebird'];
 const svgU=x=>'data:image/svg+xml,'+encodeURIComponent(x);
-const PFP=TR.map((_,i)=>{let q=i*9301+4927;const r=()=>(q=q*16807%2147483647)/2147483647;const h=Math.round(r()*360);
-  return svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><clipPath id="c"><circle cx="20" cy="20" r="20"/></clipPath></defs><g clip-path="url(#c)"><rect width="40" height="40" fill="hsl(${h} 72% 58%)"/><circle cx="${(6+r()*28).toFixed(0)}" cy="${(6+r()*28).toFixed(0)}" r="${(13+r()*9).toFixed(0)}" fill="hsl(${(h+70+r()*90)%360|0} 78% 64%)"/><circle cx="${(r()*40).toFixed(0)}" cy="${(22+r()*18).toFixed(0)}" r="${(9+r()*9).toFixed(0)}" fill="hsl(${(h+190)%360} 65% 28%)" opacity=".9"/><rect x="-10" y="${(8+r()*20).toFixed(0)}" width="60" height="7" transform="rotate(${(r()*80-40).toFixed(0)} 20 20)" fill="#fff" opacity=".3"/></g></svg>`)});
+const orb=seed=>{let q=seed||7;const r=()=>(q=q*16807%2147483647)/2147483647;const h=Math.round(r()*360),h2=(h+35+Math.round(r()*70))%360,a=Math.round(r()*360);
+  return svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" gradientTransform="rotate(${a} .5 .5)"><stop offset="0" stop-color="hsl(${h} 88% 64%)"/><stop offset="1" stop-color="hsl(${h2} 82% 46%)"/></linearGradient><radialGradient id="s" cx=".32" cy=".26" r=".62"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="20" cy="20" r="20" fill="url(#g)"/><circle cx="20" cy="20" r="20" fill="url(#s)"/></svg>`)};
+const PFP=TR.map((_,i)=>orb(i*9301+4927));
 const YOU=svgU('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#f4f4f5"/><text x="20" y="25" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#0b0b0c" text-anchor="middle">You</text></svg>');
 const avCache=new Map();
-const addrAv=a=>{if(avCache.has(a))return avCache.get(a);let q=hashN(a);const r=()=>(q=q*16807%2147483647)/2147483647;const h=Math.round(r()*360);
-  const u=svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><clipPath id="c"><circle cx="20" cy="20" r="20"/></clipPath></defs><g clip-path="url(#c)"><rect width="40" height="40" fill="hsl(${h} 72% 58%)"/><circle cx="${(6+r()*28).toFixed(0)}" cy="${(6+r()*28).toFixed(0)}" r="${(13+r()*9).toFixed(0)}" fill="hsl(${(h+70+r()*90)%360|0} 78% 64%)"/><circle cx="${(r()*40).toFixed(0)}" cy="${(22+r()*18).toFixed(0)}" r="${(9+r()*9).toFixed(0)}" fill="hsl(${(h+190)%360} 65% 28%)" opacity=".9"/><rect x="-10" y="${(8+r()*20).toFixed(0)}" width="60" height="7" transform="rotate(${(r()*80-40).toFixed(0)} 20 20)" fill="#fff" opacity=".3"/></g></svg>`);
-  avCache.set(a,u);return u};
+const addrAv=a=>{if(!avCache.has(a))avCache.set(a,orb(hashN(a)));return avCache.get(a)};
 const avU=i=>typeof i==='string'?(i===chain.address()?YOU:addrAv(i)):(i==null||i<0)?YOU:PFP[i%PFP.length];
 const nameOf=i=>typeof i==='string'?(i===chain.address()?'You':i.slice(0,4)+'…'+i.slice(-4)):(i==null||i<0)?'You':TR[i%TR.length];
 const DESCS=['A cat that only eats gravel. Community runs the memes, dev holds a sliver.','Burns slowly, like a candle. No roadmap, just a wick.','Breakfast, but make it a coin.','A duck made of pebbles. Do not ask.','Damp, determined, green.','A lamp with opinions.','Soup season, all year.','Slow and sticky, like the trade it wants you to make.','Lives in clouds, climbs everything.','Theories about beans, mostly wrong.','Stirs the pot.','The smallest whale you have ever seen.','Taxes owls. Owls do not pay.','Easy listening for hard markets.','A garnish with ambitions.','Boils over sometimes.','Permanently unimpressed.','Orbits the dog park.'];
@@ -61,7 +60,7 @@ function deck(){
   if(pinned&&!seen.has(pinned)){const c=byId(pinned);d=[c,...d.filter(x=>x!==c)]}
   return d;
 }
-let cpage=0,lastTop=null;const passes=[];
+let cpage=0,lastTop=null,hovT=null;const sameT=(a,b)=>a===b||!!(a&&b&&a.sig&&a.sig===b.sig);const passes=[];
 const UP='#2fd68a',DN='#ff6369';
 function ticket(c,k){
   const cu=curveOf(c),g=chg(c);
@@ -76,8 +75,13 @@ function chartSVG(c,W,H){
   const X=i=>6+i/(n-1)*(W-R-6),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B),col=chg(c)>=0?UP:DN,id='g'+c.id;
   const pts=h.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`),lx=X(n-1),ly=Y(h[n-1]);
   const grid=[0,1,2,3].map(k=>{const y=T+k*(H-T-B)/3;return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".06"/>`}).join('');
-  const mk=c.trades.filter(t=>t.i>=0&&t.i<n).slice(-11).map(t=>{const r=Math.min(13,7+t.sol*4),x=X(t.i),y=Y(h[t.i]),cc=t.side==='b'?UP:DN;
-    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><line y1="${r}" y2="${(H-B-y+6).toFixed(0)}" stroke="${cc}" stroke-opacity=".25" stroke-dasharray="2 3"/><circle r="${r+2.2}" fill="${cc}"/><image href="${avU(t.tr)}" x="${-r}" y="${-r}" width="${2*r}" height="${2*r}"/></g>`}).join('');
+  const placed=[];c._mk=placed;
+  const mk=c.trades.filter(t=>t.i>=0&&t.i<n).slice(-10).map(t=>{const r=t.sol>=1?14:t.sol>=.3?12:10,x=Math.max(r+6,Math.min(W-R-r+8,X(t.i))),py=Y(h[t.i]),dir=t.side==='b'?-1:1;let y=py+dir*(r+9);
+      for(let k=0;k<5&&placed.some(p=>Math.hypot(p.x-x,p.y-y)<p.r+r+5);k++)y+=dir*(r+7);y=Math.max(T+r+2,Math.min(H-B-r,y));const m={x,y,r,t,py};placed.push(m);return m})
+    .sort((a,b)=>sameT(a.t,hovT)-sameT(b.t,hovT)).map(({x,y,r,t,py})=>{const cc=t.side==='b'?UP:DN,on=sameT(t,hovT),s=on?1.18:1;
+    return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${py.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${cc}" stroke-width="1.5" stroke-opacity="${on?1:.55}"/><circle cx="${x.toFixed(1)}" cy="${py.toFixed(1)}" r="3" fill="#0f0f12" stroke="${cc}" stroke-width="2"/>
+    <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})">${on?`<circle r="${r+8}" fill="${cc}" opacity=".22"/>`:''}<circle r="${r+3.5}" cy="2.5" fill="#000" opacity=".4"/><circle r="${r+3.5}" fill="#0f0f12"/><circle r="${r+2}" fill="none" stroke="${cc}" stroke-width="2"/><image href="${avU(t.tr)}" x="${-r}" y="${-r}" width="${2*r}" height="${2*r}"/>
+    <g transform="translate(${(r*.78).toFixed(1)} ${(r*.78).toFixed(1)})"><circle r="5.5" fill="${cc}" stroke="#0f0f12" stroke-width="1.5"/><path d="${t.side==='b'?'M-2.4 1.2 0-1.6 2.4 1.2':'M-2.4-1.2 0 1.6 2.4-1.2'}" fill="none" stroke="#04140c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g></g>`}).join('');
   const img=c.img?`<image href="${esc(c.img)}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" opacity=".45"/>`:'';
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".42"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient><radialGradient id="${id}r" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="hsl(${c.hue} 55% 22%)"/><stop offset="1" stop-color="#0f0f12"/></radialGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#${id}r)"/>${img}${grid}
@@ -100,6 +104,20 @@ function aboutHTML(c){const cu=curveOf(c);
   return `<div class="about"><p>${esc(c.desc||'')}</p><div class="agrid"><div><small>Market cap</small><b>${fmt$(c.mc)}</b></div>${c.live?`<div><small>Raised</small><b>${(c.raised||0).toFixed(1)} SOL</b></div>`:`<div><small>Holders</small><b>${c.holders}</b></div>`}<div><small>Age</small><b>${age(c.age)}</b></div><div><small>Dev</small><b>${c.dev}%</b></div><div><small>Top 10</small><b>${c.top10}%</b></div><div><small>Trades</small><b>${c.trades.length}</b></div></div>
   <div><small style="color:rgba(255,255,255,.6);font-size:13px">${c.grad?'Migrated to a Raydium pool':`Bonding curve ${cu.toFixed(0)}% to Raydium`}</small><div class="cbar" style="margin-top:6px"><i style="width:${cu}%"></i></div></div>
   ${c.live?`<div class="alinks"><span class="acp" data-copy="${esc(c.mint)}">${esc(short(c.mint))} · copy</span><span class="acp" data-href="https://solscan.io/token/${esc(c.mint)}">Solscan</span></div>`:''}</div>`}
+const ago=ms=>{const s=Math.max(0,Math.round(ms/1000));return s<60?s+'s ago':s<3600?Math.round(s/60)+'m ago':(s/3600).toFixed(1)+'h ago'};
+function tipHTML(c,t){const n=c.hist.length,at=c.hist[Math.max(0,Math.min(n-1,t.i))]||c.mc,ch=(c.mc/at-1)*100,buy=t.side==='b',su=CFG.solUsd||150;
+  const held=typeof t.tr==='string'?(c.hl||[]).find(h=>h.tr===t.tr):null,share=held?held.p:Math.min(100,t.sol*su/at*100),when=t.ts?ago(Date.now()-t.ts):ago((n-1-t.i)*1000);
+  const rows=buy?[['Entry',fmt$(at)],[(held||typeof t.tr!=='string')?'Holding':'Bought',share.toFixed(share<1?2:1)+'% of supply'],['Value now',(t.sol*(1+ch/100)).toFixed(3)+' SOL'],['PnL',`<b class="${cls(ch)}">${pct(ch)} · ${sol(t.sol*ch/100)} SOL</b>`]]
+    :[['Exit',fmt$(at)],['Sold',share.toFixed(share<1?2:1)+'% of supply'],...(held?[['Still holding',held.p+'%']]:[]),['Price since',`<b class="${cls(ch)}">${pct(ch)}</b>`]];
+  return `<div class="tph"><img alt="" src="${avU(t.tr)}"><div><b>${esc(nameOf(t.tr))}</b><small><i class="${buy?'b':'s'}">${buy?'Bought':'Sold'}</i> ${t.sol} SOL · ${when}</small></div></div><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`}
+function placeTip(el){const c=el&&byId(el.dataset.id);let tip=el?.querySelector('.tip');const m=c&&hovT&&cpage===0&&(c._mk||[]).find(k=>sameT(k.t,hovT));
+  if(!m){tip?.remove();return}if(!tip){tip=document.createElement('div');tip.className='tip';el.appendChild(tip)}
+  tip.innerHTML=tipHTML(c,hovT);const W=el.clientWidth,w=tip.offsetWidth,h=tip.offsetHeight;let top=m.y-m.r-h-12;if(top<34)top=m.y+m.r+12;
+  tip.style.left=Math.max(8,Math.min(W-w-8,m.x-w/2))+'px';tip.style.top=top+'px'}
+function hitMk(el,e){const c=byId(el.dataset.id);if(!c||cpage!==0)return null;const r=el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=1e9;
+  for(const k of c._mk||[]){const d=Math.hypot(k.x-x,k.y-y);if(d<k.r+7&&d<bd){bd=d;best=k.t}}
+  if(!best&&hovT){const k=(c._mk||[]).find(k=>sameT(k.t,hovT));if(k&&Math.hypot(k.x-x,k.y-y)<k.r+34)best=k.t}return best}
+function setHov(el,t){if(t===hovT||(t&&sameT(t,hovT)))return;hovT=t;drawPage(el,byId(el.dataset.id),cpage);placeTip(el)}
 function drawPage(el,c,pg){if(!el||!c)return;const box=el.querySelector('.pg'),W=box.clientWidth,H=box.clientHeight;if(!W)return;
   box.innerHTML=pg===0?chartSVG(c,W,H):pg===1?`${holdersSVG(c,W,H)}<span class="pgt">Top holders</span>`:`<svg viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="url(#none)" style="fill:hsl(${c.hue} 40% 14%)"/></svg>${aboutHTML(c)}`;
   el.querySelectorAll('.bars i').forEach((b,i)=>b.classList.toggle('on',i===pg))}
@@ -150,7 +168,7 @@ function close(p,why){
   stats.closed++;stats.net+=g;if(g>0){stats.wins++;streak++}else streak=0;stats.best=Math.max(stats.best,(r-1)*100);save();
   toast(`${why} · ${c.tick} ${pct((r-1)*100)} · ${sol(g)} SOL`);
 }
-function act(dir){
+function act(dir){hovT=null;
   if(swipes>=S.budget||checkin)return;
   const top=$('#stack .tk.top');if(!top)return;const c=byId(top.dataset.id);
   if(dir==='r'&&!buy(c,S.size)){top.style.transform='';return}
@@ -161,18 +179,19 @@ function act(dir){
   setTimeout(()=>{renderStack();renderAll()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:220);
 }
 let drag=null;const st=$('#stack');
-st.addEventListener('pointerdown',e=>{const c=e.target.closest('.tk.top');if(!c)return;drag={c,x:e.clientX,y:e.clientY,dx:0,dy:0};c.setPointerCapture(e.pointerId);c.style.transition='none'});
+st.addEventListener('pointerdown',e=>{const c=e.target.closest('.tk.top');if(!c)return;if(e.pointerType==='mouse'&&hovT)setHov(c,null);drag={c,x:e.clientX,y:e.clientY,dx:0,dy:0};c.setPointerCapture(e.pointerId);c.style.transition='none'});
 const HOV=matchMedia('(hover:hover)').matches;
-st.addEventListener('pointerleave',()=>{if(drag)return;const c=$('#stack .tk.top');if(!c)return;c.style.transition='transform .6s cubic-bezier(.34,1.56,.64,1)';c.style.transform='';const g=c.querySelector('.glare');if(g)g.style.opacity=0});
-st.addEventListener('pointermove',e=>{if(!drag){if(!HOV||RM)return;const c=e.target.closest('.tk.top');if(!c)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-    c.style.transition='transform .15s ease-out';c.style.transform=`perspective(1100px) rotateY(${(x*6).toFixed(2)}deg) rotateX(${(-y*5).toFixed(2)}deg)`;
-    const g=c.querySelector('.glare');if(g){g.style.opacity=1;g.style.background=`radial-gradient(460px circle at ${((x+.5)*100).toFixed(0)}% ${((y+.5)*100).toFixed(0)}%,rgba(255,255,255,.13),transparent 60%)`}return}drag.dx=e.clientX-drag.x;drag.dy=e.clientY-drag.y;const{c,dx,dy}=drag;
+st.addEventListener('pointerleave',()=>{if(drag)return;const c=$('#stack .tk.top');if(!c)return;setHov(c,null);c.style.transition='transform .6s cubic-bezier(.34,1.56,.64,1)';c.style.transform='';const g=c.querySelector('.glare');if(g)g.style.opacity=0});
+st.addEventListener('pointermove',e=>{if(!drag){if(!HOV)return;const c=e.target.closest('.tk.top');if(!c)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    c.style.transition='transform .15s ease-out';if(!RM)c.style.transform=`perspective(1100px) rotateY(${(x*6).toFixed(2)}deg) rotateX(${(-y*5).toFixed(2)}deg)`;
+    const g=c.querySelector('.glare');setHov(c,hitMk(c,e));c.style.cursor=hovT?'pointer':'';if(g){g.style.opacity=1;g.style.background=`radial-gradient(460px circle at ${((x+.5)*100).toFixed(0)}% ${((y+.5)*100).toFixed(0)}%,rgba(255,255,255,.13),transparent 60%)`}return}drag.dx=e.clientX-drag.x;drag.dy=e.clientY-drag.y;const{c,dx,dy}=drag;
   c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/22}deg)`;
   const pr=Math.min(1,Math.max(Math.abs(dx),-dy)/120),nx=$('#stack .tk.n1');if(nx){nx.style.transition='none';nx.style.transform=`translateY(${10*(1-pr)}px) scale(${.96+.04*pr})`;nx.style.opacity=.6+.4*pr}
   $('#bBuy').classList.toggle('hot',dx>80);$('#bPass').classList.toggle('hot',dx<-80);$('#bSetup').classList.toggle('hot',dy<-80&&Math.abs(dx)<80);
   c.querySelector('.stamp.b').style.opacity=Math.max(0,dx/80);c.querySelector('.stamp.p').style.opacity=Math.max(0,-dx/80);c.querySelector('.stamp.s').style.opacity=Math.max(0,-dy/80-Math.abs(dx)/160)});
 const end=e=>{if(!drag)return;const{c,dx,dy}=drag;drag=null;document.querySelectorAll('.rb.hot').forEach(b=>b.classList.remove('hot'));const nx=$('#stack .tk.n1');if(nx)nx.style.cssText='';
   if(Math.abs(dx)<6&&Math.abs(dy)<6){c.style.transition='';c.style.transform='';const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-copy],[data-href]');
+    {const mt=hitMk(c,e);if(mt||hovT){const had=hovT;if(mt&&sameT(mt,had)&&e.pointerType!=='mouse'){hovT=null;drawPage(c,byId(c.dataset.id),cpage);placeTip(c)}else setHov(c,mt);if(mt||(had&&e.pointerType!=='mouse'))return}}
     if(hit){if(hit.dataset.copy)copyText(hit.dataset.copy,'Address copied');else window.open(hit.dataset.href,'_blank','noopener');return}
     const r=c.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width;
     if(fx<.35||fx>.65){cpage=(cpage+(fx>.5?1:2))%3;c.querySelector('.feed').innerHTML='';drawPage(c,byId(c.dataset.id),cpage)}return}
@@ -413,7 +432,7 @@ function tick(){
   for(const p of [...pos]){const r=cur(p);if(r>=1+p.tp/100)close(p,'Take-profit');else if(r<=1-p.sl/100)close(p,'Stop-loss')}
   if(!LIVE&&rnd()<.04)mkCoin({age:0,mc:3000+rnd()*3000,holders:Math.round(5+rnd()*30)});
   if(!drag&&view==='trade'){for(const c of deck().slice(0,2)){const m=document.querySelector(`[data-mc="${c.id}"]`);if(!m)continue;{const nt=fmt$(c.mc);if(m.textContent!==nt&&!RM&&c._pm)m.animate([{color:c.mc>c._pm?'#2fd68a':'#ff6369'},{color:'#fff'}],{duration:800});m.textContent=nt;c._pm=c.mc}const h=document.querySelector(`[data-ch="${c.id}"]`);h.textContent=pct(chg(c));h.className='num '+cls(chg(c))}
-    const te=$('#stack .tk.top');if(te&&cpage===0)drawPage(te,byId(te.dataset.id),0)}
+    const te=$('#stack .tk.top');if(te&&cpage===0){drawPage(te,byId(te.dataset.id),0);if(hovT)placeTip(te)}}
   if(view==='trade'&&!drag)renderQueue();bubTargets();if(RM&&bVis)bubKick();if(Date.now()%3000<1000)tapeR();renderAll();
 }
 if(!LIVE){const c0=byId('c0');buy(c0,.25);$('#toasts').innerHTML='';pos[0].entry=c0.mc/1.18;pos[0].t0-=40000;
@@ -435,7 +454,7 @@ function mapCoin(a){
   const k=(a.kline||[]).filter(x=>x.c>0);let hist=k.map(x=>x.c*sup*su);
   if(hist.length<2)hist=[mc,mc];hist=resample(hist,60);hist[59]=mc;
   const t0=k.length>1?k[0].t:(a.createdAt||Date.now()-3600e3),span=Math.max(1,Date.now()-t0);
-  const trades=(a.trades||[]).slice(-40).map(t=>({i:Math.max(0,Math.min(59,Math.round((t.t-t0)/span*59))),side:t.side,sol:+(+t.sol).toFixed(3),tr:t.owner,sig:t.sig}));
+  const trades=(a.trades||[]).slice(-40).map(t=>({i:Math.max(0,Math.min(59,Math.round((t.t-t0)/span*59))),side:t.side,sol:+(+t.sol).toFixed(3),tr:t.owner,sig:t.sig,ts:t.t}));
   return {id:a.mint,mint:a.mint,poolId:a.poolId,name:a.name||a.symbol,tick:a.symbol,mc,hist,holders:0,dev:a.devPct??0,top10:a.top10Pct??0,
     age:Math.max(0,(Date.now()-(a.createdAt||Date.now()))/60000),vol:.02,hue:hashN(a.mint)%360,img:a.image||null,
     mine:!!chain.address()&&a.creator===chain.address(),desc:a.description||'',grad:!!a.graduated,curve:a.curve,raised:a.raisedSol,

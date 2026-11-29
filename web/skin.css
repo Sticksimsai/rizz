@@ -207,3 +207,19 @@ main{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
 .pcard{padding:18px}
 }
 @media(prefers-reduced-motion:reduce){.ln>span,.pwrap .phone,.stk,.vroll,.vr em,.vcard,.vcl path,.gate img,.view.on,.ov,.ov.on .ovb{animation:none!important}.rv{opacity:1;transform:none}}
+
+/* trade bubble tooltip */
+.tip{position:absolute;z-index:6;width:228px;padding:12px 14px;border-radius:16px;background:rgba(18,18,22,.94);color:#fff;border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px -14px rgba(0,0,0,.8);pointer-events:none;animation:tipIn .22s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes tipIn{from{opacity:0;transform:translateY(6px) scale(.94)}}
+.tph{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tph img{width:34px;height:34px;border-radius:50%;flex:none}
+.tph b{display:block;font-size:14px;font-weight:600;line-height:1.2}
+.tph small{font-size:12px;color:rgba(255,255,255,.65);white-space:nowrap}
+.tph i{font-style:normal;font-weight:600}.tph i.b{color:#2fd68a}.tph i.s{color:#ff6369}
+.tip dl{margin:0;display:grid;gap:5px}
+.tip dl div{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.tip dt{color:rgba(255,255,255,.6)}.tip dd{margin:0;font-family:"Geist Mono",monospace;white-space:nowrap}
+.tip dd b{font-weight:500}.tip .up{color:#2fd68a}.tip .dn{color:#ff6369}
+.tip dl div:last-child{margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}
+.fb img{box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
+@media(prefers-reduced-motion:reduce){.tip{animation:none}}
