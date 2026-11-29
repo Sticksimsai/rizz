@@ -23,10 +23,12 @@ const avU=i=>typeof i==='string'?(i===chain.address()?YOU:addrAv(i)):(i==null||i
 const nameOf=i=>typeof i==='string'?(i===chain.address()?'You':i.slice(0,4)+'…'+i.slice(-4)):(i==null||i<0)?'You':TR[i%TR.length];
 const DESCS=['A cat that only eats gravel. Community runs the memes, dev holds a sliver.','Burns slowly, like a candle. No roadmap, just a wick.','Breakfast, but make it a coin.','A duck made of pebbles. Do not ask.','Damp, determined, green.','A lamp with opinions.','Soup season, all year.','Slow and sticky, like the trade it wants you to make.','Lives in clouds, climbs everything.','Theories about beans, mostly wrong.','Stirs the pot.','The smallest whale you have ever seen.','Taxes owls. Owls do not pay.','Easy listening for hard markets.','A garnish with ambitions.','Boils over sometimes.','Permanently unimpressed.','Orbits the dog park.'];
 const NAMES=[["Gravel Cat","GRVL"],["Moonwick","WICK"],["Sir Toast","TOAST"],["Pebble Duck","PBDK"],["Wet Frog","WETF"],["Lampy","LAMP"],["Gumbo","GUMBO"],["Night Snail","SNAIL"],["Cloud Goat","CGOAT"],["Bean Theory","BEAN"],["Mr Spoon","SPOON"],["Tiny Whale","TWHL"],["Owl Tax","OWLT"],["Soft Rock","SROCK"],["Parsley","PARS"],["Kettle","KTL"],["Glum Bear","GLUM"],["Orbit Pug","OPUG"]];
-const DEF={size:.25,tp:60,sl:25,tpOn:true,slOn:true,lock:120,budget:30,maxOpen:3,breakEvery:8};
+const DEF={size:.25,tp:60,sl:25,tpOn:false,slOn:true,lock:120,budget:30,maxOpen:3,breakEvery:8};
 let S={...DEF},stats={closed:0,wins:0,net:0,best:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('rizz.s')||'{}'));Object.assign(stats,JSON.parse(localStorage.getItem('rizz.st.'+(LIVE?'live':'practice'))||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('rizz.s',JSON.stringify(S));localStorage.setItem('rizz.st.'+(LIVE?'live':'practice'),JSON.stringify(stats))}catch(e){}};
+// take-profit became opt-in: apply the new default once to settings saved before the change
+if(!S.v2){S.tpOn=false;S.v2=1;save()}
 let pinned=null,bal=10,streak=0,swipes=0,checkin=false,filter='all',pseg='open',nid=0,view='trade';
 const coins=[],seen=new Set(),pos=[],watch=[],recent=[],swiped=new Map();
 function mkCoin(o={}){
@@ -375,7 +377,7 @@ $('#bseg').addEventListener('click',e=>{const t=e.target.closest('[data-bm]');if
 const tapeR=()=>{const h=[...coins].sort((a,b)=>b.mc-a.mc).slice(0,16).map(c=>`<span><b>${esc(c.tick)}</b>${fmt$(c.mc)} <i class="${cls(chg(c))}" style="font-style:normal">${pct(chg(c))}</i></span>`).join('');$('#tape').innerHTML=h+h};
 const cl1=x=>Math.max(0,Math.min(1,x)),ez=x=>x<.5?2*x*x:1-((-2*x+2)**2)/2,sg=(t,a,b)=>cl1((t-a)/(b-a));
 const VT=24,SC=[[0,4],[4,10],[10,14],[14,19],[19,24]];
-const CAPS=[['No more feed','Hundreds of coins a minute become one card.'],['Swipe to decide','Right buys, left passes. Nothing else to juggle.'],['Exits already set','Take-profit and stop-loss go on with every buy.'],['A deck that ends','30 cards and 3 open trades. Then you are done.'],['Launch in one tap','Earn 0.5% of every trade on your coin.']];
+const CAPS=[['No more feed','Hundreds of coins a minute become one card.'],['Swipe to decide','Right buys, left passes. Nothing else to juggle.'],['Exits already set','A stop-loss goes on with every buy. Add a take-profit if you want one.'],['A deck that ends','30 cards and 3 open trades. Then you are done.'],['Launch in one tap','Earn 0.5% of every trade on your coin.']];
 const vA=$('#vA'),vB=$('#vB'),vC=$('#vC'),fing=$('#fing'),vt=$('#vt'),pLine=$('#pLine'),lc=$('#lc'),froll=$('#froll');
 {const rows=NAMES.map(([n,t],i)=>{const h=(i*47)%360,g=(i*37)%90-40;return `<div class="vr"><span class="ico" style="background:hsl(${h} 40% 92%);color:hsl(${h} 45% 30%)">${t.slice(0,2)}</span><b>${n}</b><em class="num ${g>=0?'up':'dn'}">${g>=0?'+':''}${g}.${i%10}%</em></div>`}).join('');froll.innerHTML=rows+rows;
  $('#mPips').innerHTML='<i></i>'.repeat(30)}
@@ -469,7 +471,7 @@ const s4=`<svg viewBox="0 0 240 150" class="anim" aria-hidden="true"><path d="M1
   ${pop(200,38,`<circle r="16" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.4"/><circle r="6" fill="var(--ink)"/>`,.68)}
   ${pop(226,72,`<text text-anchor="end" font-size="13" font-weight="600" fill="var(--ink)" font-family="Geist,sans-serif">Raydium pool</text>`,.72)}
   <rect x="16" y="142" width="120" height="4" rx="2" fill="var(--line)"/><rect x="16" y="142" width="${RM?120:0}" height="4" rx="2" fill="${UP}">${an('width','0;120;120;0','0;.66;.96;1')}</rect></svg>`;
-const ST=[[s1,'Swipe','Right buys at your preset size. Left passes. Up saves it to your watchlist. Made a mistake? Undo brings back the last pass.'],[s2,'Exits set at buy','Take-profit and stop-loss go on with every buy. You see who else is buying and selling, and the trade closes itself.'],[s3,'Limits built in','A daily deck, a cap on open trades, a hold lock and check-ins. That is what stops you hopping from coin to coin.'],[s4,'Launch on Raydium','Buyers fill a Raydium LaunchLab bonding curve. When it is full, liquidity moves to a Raydium pool on its own.']];
+const ST=[[s1,'Swipe','Right buys at your preset size. Left passes. Up saves it to your watchlist. Made a mistake? Undo brings back the last pass.'],[s2,'Exits set at buy','A stop-loss goes on with every buy, and a take-profit if you switch it on. You see who else is buying and selling, and the trade closes itself.'],[s3,'Limits built in','A daily deck, a cap on open trades, a hold lock and check-ins. That is what stops you hopping from coin to coin.'],[s4,'Launch on Raydium','Buyers fill a Raydium LaunchLab bonding curve. When it is full, liquidity moves to a Raydium pool on its own.']];
 $('#steps').innerHTML=ST.map(([g,h,p],i)=>`<div class="step">${g}<small>0${i+1}</small><h4>${h}</h4><p>${p}</p></div>`).join('');
 }
 function renderHead(){$('#hBal').textContent=LIVE&&!chain.address()?'—':bal.toFixed(LIVE?3:2);$('#hOpen').textContent=`${pos.length}/${S.maxOpen}`}
