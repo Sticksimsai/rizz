@@ -401,3 +401,36 @@ input.bad{box-shadow:inset 0 0 0 2px var(--dn)!important}
 }
 @media(min-width:620px) and (max-width:900px){.hband .steps{grid-template-columns:repeat(4,minmax(0,1fr))}.hband .step p{font-size:12.5px}}
 @media(max-width:360px){.tabs button{padding:0 10px;font-size:13px}.hero h1{font-size:40px}}
+
+/* ---- hero v3: smaller phone with no caption, how-it-works cards across the full page ---- */
+.pwrap .vcap{display:none}
+.hero{align-items:center;padding-bottom:36px}
+.hl{padding-top:0}
+.pwrap .phone{width:clamp(190px,18.5vw,256px)}
+.pwrap .chips{width:clamp(210px,21vw,290px);margin-top:20px}
+.hsteps{max-width:1280px;margin:0 auto!important;padding:0 40px 52px;width:auto}
+.hband .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.hband .step{padding:12px 12px 18px;border-radius:24px;row-gap:6px}
+.hband .step svg{border-radius:14px}
+.hband .step h4{font-size:clamp(15px,1.5vw,20px);padding:8px 6px 0}
+.hband .step p{display:block;font-size:clamp(12.5px,1.05vw,14.5px);line-height:1.45;padding:0 6px}
+@media(min-width:1700px){.hsteps{max-width:1440px}}
+@media(max-width:900px){
+  .hero{padding-bottom:22px}
+  .pwrap .phone{width:min(240px,62vw)}.pwrap .chips{width:min(290px,84vw)}
+  .hsteps{padding:0 16px 30px}
+  .hband .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .hband .step{padding:8px 8px 13px;border-radius:20px}
+  .hband .step h4{font-size:clamp(13px,3.7vw,17px);padding:7px 5px 0}
+  .hband .step p{font-size:clamp(12px,3.2vw,14px);padding:0 5px}
+}
+@media(min-width:620px) and (max-width:900px){.hband .steps{grid-template-columns:repeat(4,minmax(0,1fr))}.hband .step p{font-size:12.5px}}
+
+/* the phone keeps its 300px design size and is scaled as a whole, so its contents stay in proportion */
+.pwrap .phone{width:300px;zoom:.84}
+.pwrap .chips{width:min(290px,84vw)}
+@media(max-width:1200px){.pwrap .phone{zoom:.76}}
+@media(max-width:1040px){.pwrap .phone{zoom:.7}}
+@media(max-width:900px){.pwrap .phone{width:300px;zoom:.8}.hero{padding-bottom:30px}}
+@media(max-width:360px){.pwrap .phone{zoom:.7}}
+@media(min-width:1700px){.pwrap .phone{zoom:.95}}
