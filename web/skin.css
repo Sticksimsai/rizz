@@ -339,7 +339,7 @@ input.bad{box-shadow:inset 0 0 0 2px var(--dn)!important}
 
 /* hero headline: flipping ticker chip and rotating last line */
 .hero h1 .l2>span{white-space:nowrap}
-.tkc{display:inline-flex;align-items:center;gap:.16em;vertical-align:.1em;height:1.18em;padding:0 .3em 0 .26em;font-size:.6em;line-height:1;letter-spacing:-.02em;background:#0b0b0c;color:var(--brand);border-radius:.3em;transform:rotate(-2deg);overflow:hidden;white-space:nowrap;transition:width .45s var(--spring);box-shadow:.06em .08em 0 rgba(0,0,0,.18)}
+.tkc{display:inline-flex;align-items:center;gap:.18em;vertical-align:.46em;height:1.16em;margin-left:.06em;padding:0 .34em 0 .28em;font-size:.58em;line-height:1;letter-spacing:-.02em;background:#0b0b0c;color:#fff;border-radius:.28em;overflow:hidden;white-space:nowrap;transition:width .45s var(--spring)}
 .tkc .dot{width:.2em;height:.2em;border-radius:50%;background:#2fd68a;flex:none;animation:tkDot 1.2s infinite}
 @keyframes tkDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
 .tkt{display:inline-flex}

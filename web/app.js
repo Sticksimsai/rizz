@@ -499,7 +499,7 @@ tapeR();renderTop();renderStack();renderSets();go(routeV(),'replace');renderAll(
 // hero headline: tickers flip through a chip, the last line rotates
 (()=>{const tk=$('#hTk'),rot=$('#hRot');if(!tk||!rot||RM)return;const tt=tk.querySelector('.tkt'),tp=tk.querySelector('.tkp');
   const LINES=['next coin.','one card.','exits set.','no tabs.','then chill.'];let i=0,j=0,n=0;
-  const pool=()=>{const live=coins.filter(c=>c.tick&&c.tick.length<=6);return live.length>=3?live.map(c=>[c.tick,chg(c)]):NAMES.filter(x=>x[1].length<=5).map(x=>[x[1],null])};
+  const pool=()=>{const live=coins.filter(c=>c.tick&&c.tick.length<=6);return live.length>=3?live.map(c=>[c.tick,chg(c)]):['WIF','DOGE','BONK','POPCAT','PEPE','MEW','PNUT','CAT','GIGA','FWOG','SHIB','MICHI'].map(t=>[t,null])};
   const flip=()=>{if(view!=='trade'||document.hidden)return;const p=pool(),[t,g]=p[i++%p.length];
     tk.style.width=tk.offsetWidth+'px';tt.innerHTML=[...'$'+t].map((ch,k)=>`<b style="--k:${k}">${esc(ch)}</b>`).join('');
     const np=tp.cloneNode();np.textContent=g==null||!isFinite(g)?'':pct(g);np.className='tkp'+(g<0?' dn':'');tp.replaceWith(np);
